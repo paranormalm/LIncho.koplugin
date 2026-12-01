@@ -1,0 +1,85 @@
+-- Plugin settings: library location, output format, post-read behavior, history hiding.
+local DataStorage = require("datastorage")
+local _ = require("gettext")
+
+local Settings = {}
+
+local AFTER_READ = {
+    { "off", _("No borrar") },
+    { "ask", _("Preguntar al terminar el libro") },
+    { "auto", _("Borrar automáticamente al terminar") },
+}
+Settings.AFTER_READ = AFTER_READ
+
+function Settings.libraryDir(plugin)
+    return plugin.settings:readSetting("library_dir")
+        or plugin.settings:readSetting("download_dir") -- ajuste de la versión anterior
+        or (DataStorage:getFullDataDir() .. "/lnreader")
+end
+
+function Settings.format(plugin)
+    return plugin.settings:readSetting("format") or "epub"
+end
+
+function Settings.afterRead(plugin)
+    return plugin.settings:readSetting("after_read") or "off"
+end
+
+-- Free space (MB) a manga download should leave on the Kindle; below it we ask first. 0 = off.
+Settings.MIN_FREE = { 0, 200, 500, 1000 }
+function Settings.minFree(plugin)
+    return tonumber(plugin.settings:readSetting("min_free")) or 200
+end
+
+-- Manga storage limit (GB): after a manga download, the oldest READ chapters are deleted
+-- until the manga folders fit. 0 = off (the default).
+Settings.MANGA_CAP = { 0, 1, 2, 4 }
+function Settings.mangaCap(plugin)
+    return tonumber(plugin.settings:readSetting("manga_cap")) or 0
+end
+
+-- Manga: chapters after the open one kept downloaded while reading (0 = off, the default).
+Settings.PRELOAD_MAX = 10
+function Settings.preloadManga(plugin)
+    local n = math.floor(tonumber(plugin.settings:readSetting("preload_manga")) or 0)
+    return math.max(0, math.min(Settings.PRELOAD_MAX, n))
+end
+
+-- "Leer" on Info with nothing downloaded: chapters to download before opening (0 = ask, old menu).
+-- Separate for novels (default 10) and manga (default 1: big, slow chapters).
+Settings.READ_CHAPTERS = { 1, 3, 5, 10, 20, 0 }
+function Settings.readChapters(plugin, manga)
+    local n = tonumber(plugin.settings:readSetting(manga and "read_chapters_manga" or "read_chapters"))
+    return n or (manga and 1 or 10)
+end
+
+-- Mark chapters read on close, from the reading position (on by default).
+function Settings.marksRead(plugin)
+    return plugin.settings:readSetting("mark_read") ~= false
+end
+
+-- Manga: store big WebP pages as screen-sized JPGs while downloading (off by default).
+function Settings.shrinksPages(plugin)
+    return plugin.settings:readSetting("shrink_pages") == true
+end
+
+-- Manga: tall strips open in continuous view on a chapter's first open (on by default).
+function Settings.scrollsStrips(plugin)
+    return plugin.settings:readSetting("tall_scroll") ~= false
+end
+
+-- Manga: turning past a chapter's last page opens the next chapter (on by default).
+function Settings.autoNextManga(plugin)
+    return plugin.settings:readSetting("auto_next_manga") ~= false
+end
+
+-- Closing a book opened from LectorIncho goes back to its screen, not the file browser (on by default).
+function Settings.returnsToApp(plugin)
+    return plugin.settings:readSetting("return_to_app") ~= false
+end
+
+function Settings.hidesHistory(plugin)
+    return plugin.settings:readSetting("hide_history") == true
+end
+
+return Settings

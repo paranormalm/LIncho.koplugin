@@ -1,0 +1,171 @@
+-- Búsqueda y populares de una fuente.
+local _ = require("gettext")
+
+local Cover = require("lnr/data/cover")
+local Health = require("lnr/data/health")
+local Library = require("lnr/data/library")
+local Lists = require("lnr/screens/lists")
+local Novel = require("lnr/screens/novel")
+local Settings = require("lnr/data/settings")
+local Sites = require("lnr/data/sites")
+local UI = require("lnr/screens/common")
+
+local Online = {}
+
+function Online.askSearch(plugin, source)
+    UI.ask(plugin, _("Buscar en ") .. source.name, plugin.settings:readSetting("last_search"), function(term)
+        plugin.settings:saveSetting("last_search", term)
+        plugin.settings:flush()
+        Online.showNovels(plugin, source, term, 1)
+    end)
+end
+
+-- Resultados de una fuente convertidos en elementos del visor.
+local function onlineItems(plugin, source, novels)
+    local saved = Library.savedByPath(Settings.libraryDir(plugin), source.id)
+    local items = {}
+    for i, novel in ipairs(novels) do
+        local entry = saved[novel.path]
+        local cover = entry and Library.coverPath(entry)
+        items[i] = {
+            key = novel.path,
+            title = novel.name,
+            kind = source.kind,
+            badge = entry and Lists.badge(entry.meta) or nil,
+            counts = entry and Lists.counts(entry.meta) or nil,
+            cover_path = cover and Library.exists(cover) and cover or nil,
+            cover_url = novel.cover,
+            headers = source.image_headers,
+            callback = function() Online.showNovel(plugin, source, novel.path) end,
+        }
+    end
+    return items
+end
+
+-- Sources the Home search box uses: on, "Incluir en búsqueda", same kind as `source`.
+function Online.searchSources(source)
+    local out = {}
+    for _i, s in ipairs(require("sources/init")) do
+        if s.kind == source.kind and Sites.inSearch(s.id) then out[#out + 1] = s end
+    end
+    return out
+end
+
+-- Home search box: one source, or every searchable source of that kind (one subprocess each,
+-- shown with a progress card; cancel keeps what was found so far).
+function Online.askSearchAll(plugin, source)
+    local list = Online.searchSources(source)
+    if #list <= 1 then return Online.askSearch(plugin, list[1] or source) end
+    local title = string.format(_("Buscar en %d fuentes"), #list)
+    UI.ask(plugin, title, plugin.settings:readSetting("last_search"), function(term)
+        plugin.settings:saveSetting("last_search", term)
+        plugin.settings:flush()
+        Online.searchAll(plugin, list, term)
+    end)
+end
+
+function Online.searchAll(plugin, list, term)
+    plugin:online(function()
+        local Busy = require("lnr/screens/busy")
+        local card = Busy.show(_("Buscando"), "", 0)
+        local items, failed, offline = {}, {}, false
+        for n, source in ipairs(list) do
+            card:update(string.format("%d/%d · %s", n, #list, source.name), (n - 1) / #list)
+            local novels, err, cancelled = plugin:fetch(card, function() return source.searchNovels(term, 1) end)
+            if cancelled then break end
+            if novels then
+                for _j, item in ipairs(onlineItems(plugin, source, novels)) do
+                    item.key = source.id .. "|" .. item.key
+                    item.badge = item.badge or source.name
+                    items[#items + 1] = item
+                end
+            else
+                local _text, kind = Health.explain(source.name, err)
+                failed[#failed + 1] = source.name
+                if kind == "offline" then offline = true; break end -- the rest would fail the same way
+            end
+        end
+        card:close()
+        if offline then return UI.notify(plugin, (Health.explain(list[1].name, "Error de red"))) end
+        local missing = #failed > 0 and (_("No respondieron: ") .. table.concat(failed, ", ")) or nil
+        if #items == 0 then return UI.notify(plugin, missing or _("Sin resultados")) end
+        Lists.showBrowser(plugin, term, items, nil,
+            _("BÚSQUEDA") .. " · " .. string.format(_("%d FUENTES"), #list), nil, { noun = Lists.noun(list[1].kind) })
+        if missing then UI.notify(plugin, missing) end
+    end)
+end
+
+local function fetchPage(plugin, source, term, page, done)
+    plugin:online(function()
+        local novels, err, cancelled = plugin:fetch(_("Cargando lista…"), function()
+            if term then return source.searchNovels(term, page) end
+            return source.popularNovels(page)
+        end)
+        if cancelled then return end
+        if not novels then return UI.notify(plugin, (Health.explain(source.name, err))) end
+        done(novels)
+    end)
+end
+
+-- opts (Populares del inicio): choose = function(browser) al tocar el título (cambiar fuente);
+-- replaced = lista anterior, se cierra solo cuando la nueva ya cargó (si falla, queda la anterior).
+function Online.showNovels(plugin, source, term, page, opts)
+    opts = opts or {}
+    fetchPage(plugin, source, term, page, function(novels)
+        if #novels == 0 then
+            -- search can have no matches; an empty popular list means the site changed
+            if term then return UI.notify(plugin, _("Sin resultados")) end
+            return UI.notify(plugin, (Health.explain(source.name, Health.EMPTY_POPULAR)))
+        end
+        local next_page, busy = page + 1, false
+        local function loadMore(browser)
+            fetchPage(plugin, source, term, next_page, function(more)
+                if browser:append(onlineItems(plugin, source, more)) == 0 then
+                    browser:noMore()
+                    return UI.notify(plugin, _("No hay más resultados"))
+                end
+                next_page = next_page + 1
+            end)
+        end
+        if opts.replaced then opts.replaced:onClose() end
+        Lists.showBrowser(plugin, term or source.name, onlineItems(plugin, source, novels), loadMore,
+            term and (_("BÚSQUEDA") .. " · " .. source.name) or _("POPULARES"), nil,
+            { noun = Lists.noun(source.kind), title_callback = opts.choose })
+    end)
+end
+
+function Online.showNovel(plugin, source, path)
+    plugin:online(function()
+        local root = Settings.libraryDir(plugin)
+        local result, err, cancelled = plugin:fetch(_("Cargando novela…"), function()
+            local novel, e = source.parseNovel(path)
+            if not novel then return nil, e end
+            local saved = Library.find(root, source.id, novel.id)
+            local cover
+            if not (saved and Library.exists(Library.coverPath(saved))) then
+                cover = Cover.download(novel.cover, source.image_headers)
+            end
+            return { novel = novel, cover = cover }
+        end)
+        if cancelled then return end
+        if not result then return UI.notify(plugin, (Health.explain(source.name, err, true))) end
+        local novel = result.novel
+
+        local entry = Library.find(root, source.id, novel.id)
+        local meta = entry and entry.meta or {
+            source = source.id, id = novel.id, path = novel.path,
+            title = novel.name ~= "" and novel.name or _("Sin título"),
+            author = "", status = "", genres = "", summary = "", cover_url = "",
+            downloaded = 0, chapters = {},
+        }
+        meta.lang, meta.kind = source.lang, source.kind
+        Library.apply(entry, meta, novel)
+        if entry then Library.save(entry) end
+
+        local ctx = { source = source, meta = meta, entry = entry }
+        ctx.cover_file = plugin:cacheCover(meta, result.cover)
+        Novel.showDetails(plugin, ctx)
+    end)
+end
+
+return Online
