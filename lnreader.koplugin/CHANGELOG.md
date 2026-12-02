@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.77.0
+- New source: Chikari (chikari.moe), in English. The first English novel source: about 3,000 novels
+  (Shadow Slave, Lord of the Mysteries, Reverend Insanity…), with bold and italics kept.
+  Also "Chikari Manga" for English manga, manhwa and manhua (pages are WebP).
+  Turn them on or off in Ajustes > Fuentes > Novelas / Manga.
+- Chikari Manga: a chapter from several groups shows once per group: use the "Grupos" line to keep one per number.
+- Adult titles are not hidden on Chikari.
+
 ## 0.76.0
 - New manga sources: MangaDex (Spanish chapters, from Spain and Latin America), MangaDex EN (English
   chapters) and ManhwaWeb (Spanish manhwa). Turn each on or off in Ajustes > Fuentes > Manga.

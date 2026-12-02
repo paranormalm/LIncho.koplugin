@@ -18,13 +18,33 @@ Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o má
 
 ## Sitios
 
-**Novelas:** SkyNovels, Novelas Topcur, MiraiK Novels, Anslid, Novel Translations, Novelas MTL, NOVA.
+**Novelas:** SkyNovels, Novelas Topcur, MiraiK Novels, Anslid, Novel Translations, Novelas MTL, NOVA, Chikari (en inglés).
 
-**Manga:** MangaDex (español e inglés), ManhwaWeb, Weeb Central, ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
+**Manga:** MangaDex (español e inglés), ManhwaWeb, Chikari (inglés), Weeb Central, ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
 
 Cada sitio se puede apagar o sacar de la búsqueda en **Ajustes > Fuentes**.
 
-> NOVA usa Cloudflare: necesita cookies copiadas de tu navegador en `koreader/lnreader/cookies/` (`cookies.txt` y `user-agent.txt`).
+### NOVA (novelasligeras.net)
+
+NOVA está protegido por Cloudflare, que bloquea a lectores como el Kindle. Para usarlo hay que "prestarle" al Kindle el permiso de tu navegador:
+
+1. En la computadora, conectada al **mismo Wi-Fi** que el Kindle, abre novelasligeras.net y pasa la verificación.
+2. Exporta las cookies con la extensión **Get cookies.txt LOCALLY** y guarda el archivo como `koreader/lnreader/cookies/cookies.txt` en el Kindle.
+3. Copia el User-Agent de ese navegador (búscalo como "what is my user agent") en una sola línea, en `koreader/lnreader/cookies/user-agent.txt`.
+
+Solo funciona en ese Wi-Fi. Si NOVA deja de cargar (cambió tu internet o el sitio vuelve a pedir la verificación), repite la exportación.
+
+### Fuentes de Rakuyomi (opcional)
+
+Si también tienes instalado el plugin [Rakuyomi](https://github.com/hanatsumi/rakuyomi), LectorIncho puede usar **todas las fuentes de manga que tengas instaladas en Rakuyomi**. Rakuyomi hace de puente: busca y descarga, y LectorIncho guarda el capítulo en tu biblioteca y lo abre como cualquier otro manga.
+
+- Actívalo en **Ajustes > Fuentes > RAKUYOMI > Usar fuentes de Rakuyomi** (viene apagado). Este grupo solo aparece si Rakuyomi está instalado.
+- Cada fuente aparece como "Nombre (Rakuyomi)". La búsqueda funciona; "Populares" muestra lo que ya tienes en la biblioteca de Rakuyomi, y no hay portadas.
+- Los capítulos descargados se **mueven** a la biblioteca de LectorIncho, así que Rakuyomi los verá como no descargados.
+- Si lo apagas, solo se ocultan esas fuentes: tus capítulos, el progreso y los archivos `.sdr` se quedan.
+- Si instalas o quitas fuentes en Rakuyomi, usa **Actualizar lista**.
+
+LectorIncho no incluye código de Rakuyomi: solo le pide las cosas a Rakuyomi mientras está corriendo.
 
 ## Instalar
 
@@ -44,3 +64,15 @@ En **Ajustes > App > Buscar actualizaciones**. Tus novelas, el progreso y los ar
 - **Va lento:** activa **Ajustes > App > Registro de tiempos** y comparte el archivo `lnreader-timing.log` al reportarlo.
 
 Reporta problemas en [Issues](https://github.com/paranormalm/LIncho.koplugin/issues).
+
+## Agradecimientos
+
+LectorIncho existe gracias a estos proyectos:
+
+- [KOReader](https://github.com/koreader/koreader): el lector sobre el que corre todo el plugin.
+- [LNReader / lnreader-plugins](https://github.com/LNReader/lnreader-plugins): las fuentes de novelas (SkyNovels, Novelas Topcur, MiraiK Novels, Anslid, Novel Translations, Novelas MTL) son adaptaciones de sus plugins.
+- [Keiyoushi / extensions-source](https://github.com/keiyoushi/extensions-source): de aquí se adaptaron ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y el código común para los sitios Madara y MangaThemesia.
+- [Aidoku / sources](https://github.com/Aidoku-Community/sources): la fuente Weeb Central.
+- [Rakuyomi](https://github.com/hanatsumi/rakuyomi): se usa **solo como puente** para sus fuentes (no incluimos su código). También nos dio la idea del límite de espacio para manga.
+- [Mihon](https://github.com/mihonapp/mihon) (antes Tachiyomi): ideas para el filtro de grupos de traducción, los filtros y el orden de la biblioteca, y marcar una serie como terminada.
+- [apikomicreader.koplugin](https://github.com/ivo-hr/apikomicreader.koplugin): lo consultamos como referencia para elegir nuevas fuentes de manga.

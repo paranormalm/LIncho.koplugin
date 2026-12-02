@@ -21,6 +21,7 @@ local MODULES = {
     "sources/mangathemesia_sites",
     "sources/mangadex", -- two sources (Spanish, English)
     "sources/manhwaweb",
+    "sources/chikari", -- two sources (novels, manga)
 }
 
 local sources, by_id = {}, {}
