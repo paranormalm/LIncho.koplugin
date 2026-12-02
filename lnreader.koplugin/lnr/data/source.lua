@@ -16,6 +16,11 @@ Contrato de una fuente. Cada módulo de sources/ devuelve una tabla así:
                               para el filtro de grupos (lnr/data/groups).
                               volume: texto opcional; capítulos seguidos con el mismo volume
                               forman un volumen (los libros no lo parten si cabe).
+  latestChapters(path)     opcional, -> { {name?, path, ...}, ... }: solo los últimos capítulos
+                              que muestra la página de la serie (como chapters de parseNovel,
+                              del más antiguo al más nuevo), con 1 petición. Se usa para
+                              "¿hay nuevos?" (revisión de la biblioteca, Continuar, Siguiente).
+                              Sin ella se usa parseNovel. Lista vacía = fallo.
   parseChapter(path)       -> string: texto plano (cada salto de línea es un párrafo)
                               o HTML sencillo
                               manga: lista { url, ... } con las imágenes de las páginas
@@ -186,6 +191,14 @@ function Source.wrap(impl)
             if not result then return nil, err end
             return novelDetails(result, path, chapterId)
         end,
+        -- optional: the latest chapters only (quick check), or nil when the source has none
+        latestChapters = type(impl.latestChapters) == "function" and function(path)
+            local result, err = call(impl.latestChapters, path)
+            if not result then return nil, err end
+            local chapters = chapterItems(result, chapterId)
+            if #chapters == 0 then return nil, "La fuente no devolvió capítulos" end
+            return chapters
+        end or nil,
         parseChapter = function(path)
             local result, err = call(impl.parseChapter, path)
             if not result then return nil, err end

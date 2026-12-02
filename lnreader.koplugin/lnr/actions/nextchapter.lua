@@ -87,7 +87,8 @@ local function place(plugin, entry, ctx, book, chapter)
     })
 end
 
-function NextChapter.run(plugin)
+-- `full`: refresh with the whole chapter list (the "↻ Actualizar" of a quick-check gap).
+function NextChapter.run(plugin, full)
     local file = plugin.ui and plugin.ui.document and plugin.ui.document.file
     if not file then return UI.notify(plugin, _("Abre un libro de LectorIncho para usar «Siguiente capítulo».")) end
     local entry, current = Library.owner(Settings.libraryDir(plugin), file)
@@ -114,15 +115,15 @@ function NextChapter.run(plugin)
         end
         local pending = Download.pending(plugin, ctx)
         if #pending == 0 then
-            -- nothing known after the last downloaded chapter: ask the source once
-            local novel, err, cancelled = Download.fetch(plugin, card, function() return source.parseNovel(meta.path) end)
-            if cancelled then return stop() end
-            if not novel then return stop(Health.explain(source.name, err, true)) end
-            if #novel.chapters > 0 then
-                meta.lang, meta.kind = source.lang, source.kind
-                Library.apply(entry, meta, novel)
-                local saved, serr = Library.save(entry)
-                if not saved then return stop(_("No se pudo guardar: ") .. tostring(serr)) end
+            -- nothing known after the last downloaded chapter: ask the source once (quick
+            -- check if it has one; `full` = the whole list, after "↻ Actualizar")
+            local status, info = require("lnr/actions/quick").update(plugin, card, ctx, full)
+            if status == "cancelled" then return stop() end
+            if status == "error" then return stop(info) end
+            if status == "gap" then
+                -- more new chapters than the quick list shows: nothing added, the book stays open
+                stop()
+                return require("lnr/actions/quick").askRefresh(info, function() NextChapter.run(plugin, true) end)
             end
             pending = Download.pending(plugin, ctx)
         end

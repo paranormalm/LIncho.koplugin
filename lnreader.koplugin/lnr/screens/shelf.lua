@@ -231,7 +231,7 @@ function Shelf.showReport(plugin, report)
         end
     end
     for _i, item in ipairs(report.found) do
-        rows[#rows + 1] = { text = item.entry.meta.title, mandatory = "+" .. item.new, callback = open(item.entry) }
+        rows[#rows + 1] = { text = item.entry.meta.title, mandatory = item.plus and (item.new .. "+") or ("+" .. item.new), callback = open(item.entry) }
     end
     for _i, item in ipairs(report.failed) do
         local title = item.entry.meta.title

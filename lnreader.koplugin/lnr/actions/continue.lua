@@ -7,10 +7,10 @@ local logger = require("logger")
 local _ = require("gettext")
 
 local Download = require("lnr/actions/download")
-local Health = require("lnr/data/health")
 local Library = require("lnr/data/library")
 local NextChapter = require("lnr/actions/nextchapter")
 local Progress = require("lnr/data/progress")
+local Quick = require("lnr/actions/quick")
 local Settings = require("lnr/data/settings")
 local UI = require("lnr/screens/common")
 local sources = require("sources/init")
@@ -68,7 +68,8 @@ local function waiting(entry)
     end
 end
 
-function Continue.run(plugin, entry)
+-- `full`: refresh with the whole chapter list (the "↻ Actualizar" of a quick-check gap).
+function Continue.run(plugin, entry, full)
     local meta = entry.meta
     local book = Library.bookPath(entry)
     -- the book is open behind Home: back to it; on its last page, "Siguiente capítulo" does the rest
@@ -129,19 +130,19 @@ function Continue.run(plugin, entry)
     local pending = Download.pending(plugin, ctx)
     if #pending > 0 then return download(pending) end
 
-    -- nothing known after the last downloaded chapter: ask the source once
+    -- nothing known after the last downloaded chapter: ask the source once (quick check if it
+    -- has one; `full` = the whole list, after "↻ Actualizar")
     Download.online(plugin, function()
-        local novel, err, cancelled = Download.fetch(plugin, _("Buscando capítulos nuevos…"),
-            function() return source.parseNovel(meta.path) end)
-        if cancelled then return end
-        if not novel then return giveUp(Health.explain(source.name, err, true)) end
-        if #novel.chapters > 0 then
-            meta.lang, meta.kind = source.lang, source.kind
-            Library.apply(entry, meta, novel)
-            local saved, serr = Library.save(entry)
-            if not saved then return giveUp(_("No se pudo guardar: ") .. tostring(serr)) end
-            plugin:libraryChanged(ctx)
+        local status, info = Quick.update(plugin, _("Buscando capítulos nuevos…"), ctx, full)
+        if status == "cancelled" then return end
+        if status == "error" then return giveUp(info) end
+        if status == "gap" then
+            -- more new chapters than the quick list shows: nothing added; Home stays as it is
+            return Quick.askRefresh(info, function() Continue.run(plugin, entry, true) end, function()
+                if not done and book and Library.exists(book) then open(plugin, entry) end
+            end)
         end
+        if info then plugin:libraryChanged(ctx) end
         local now = Download.pending(plugin, ctx)
         if #now == 0 then return giveUp(done and _("Aún no hay capítulos nuevos en la fuente.") or nil) end
         UIManager:nextTick(function() download(now) end) -- outside this Trapper job

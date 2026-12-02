@@ -27,12 +27,12 @@ local WeebCentral = {
 
 -- One request per second inside a subprocess (each subprocess starts with a clean clock).
 local last = 0
-local function get(url)
+local function get(url, total)
     local socket = require("socket")
     local now = socket.gettime and socket.gettime() or os.time()
     if now - last < WeebCentral.delay then socket.sleep(WeebCentral.delay - (now - last)) end
     last = socket.gettime and socket.gettime() or os.time()
-    return Http.getBinary(url, MAX_HTML, headers())
+    return Http.getBinary(url, MAX_HTML, headers(), total)
 end
 
 local function clean(s)
@@ -144,7 +144,7 @@ function WeebCentral.parseNovel(path)
 
     -- every chapter: <series>/full-chapter-list (the page itself shows only the latest)
     local list_url = site() .. path:gsub("/[^/]*$", "") .. "/full-chapter-list"
-    local list_html, lerr = get(list_url)
+    local list_html, lerr = get(list_url, Http.LIST_TOTAL) -- long series: ~20 s on PC
     if not list_html then return nil, lerr end
 
     return {
@@ -158,6 +158,17 @@ function WeebCentral.parseNovel(path)
         genres = genres,
         chapters = chapterList(list_html),
     }
+end
+
+-- Quick check: the series page already lists the newest chapters, 1 request. Long series
+-- (2026-12-02): the 6 newest, a "Show All" button, then the first 3, which are skipped (an old
+-- known chapter would hide a gap). Short series: every chapter, no button.
+function WeebCentral.latestChapters(path)
+    local html, err = get(site() .. path)
+    if not html then return nil, err end
+    local button = html:find("full-chapter-list", 1, true)
+    if button then html = html:sub(1, button) end
+    return chapterList(html)
 end
 
 -- The chapter's pages, in order, as absolute image URLs.

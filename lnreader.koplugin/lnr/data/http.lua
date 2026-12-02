@@ -7,6 +7,10 @@ local socketutil = require("socketutil")
 
 local Http = {}
 
+-- Total seconds for big text answers (full chapter lists, JSON, updates). KOReader's LARGE total is 30 s,
+-- too short for long series (Weeb Central, 899 chapters: ~20 s on PC). Never used for pages or pictures.
+Http.LIST_TOTAL = 60
+
 -- Cloudflare sites: cookies copied by hand from a desktop browser.
 -- <data dir>/lnreader/cookies/cookies.txt  = "Get cookies.txt LOCALLY" export (Netscape format)
 -- <data dir>/lnreader/cookies/user-agent.txt = that browser's User-Agent (one line)
@@ -78,7 +82,7 @@ end
 -- Devuelve la tabla decodificada, o nil y un mensaje de error.
 function Http.getJSON(url)
     local chunks = {}
-    socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, socketutil.LARGE_TOTAL_TIMEOUT)
+    socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, Http.LIST_TOTAL)
     local code, headers, status = socket.skip(1, http.request{
         url = url,
         method = "GET",
@@ -139,7 +143,7 @@ function Http.post(url, max_bytes, body, headers_in)
     local h = { ["Content-Length"] = tostring(#body), ["X-Requested-With"] = "XMLHttpRequest" }
     if body ~= "" then h["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8" end
     for k, v in pairs(headers_in or {}) do h[k] = v end
-    socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, socketutil.LARGE_TOTAL_TIMEOUT)
+    socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, Http.LIST_TOTAL)
     local sink = socketutil.table_sink(chunks)
     local code, headers, status = socket.skip(1, http.request{
         url = url,
@@ -179,7 +183,7 @@ end
 function Http.download(url, max_bytes)
     for _ = 1, 5 do
         local chunks, size = {}, 0
-        socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, socketutil.LARGE_TOTAL_TIMEOUT)
+        socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, Http.LIST_TOTAL)
         local sink = socketutil.table_sink(chunks)
         local code, headers, status = socket.skip(1, http.request{
             url = url,

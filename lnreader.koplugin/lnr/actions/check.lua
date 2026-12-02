@@ -7,6 +7,7 @@ local Download = require("lnr/actions/download")
 local Health = require("lnr/data/health")
 local Groups = require("lnr/data/groups")
 local Library = require("lnr/data/library")
+local Quick = require("lnr/actions/quick")
 local Settings = require("lnr/data/settings")
 local UI = require("lnr/screens/common")
 local sources = require("sources/init")
@@ -31,7 +32,8 @@ function Check.count(known, chapters, meta)
     return new
 end
 
--- Saved counts: { [Library.key(meta)] = { n = new, known = #meta.chapters at check time } }.
+-- Saved counts: { [Library.key(meta)] = { n = new, known = #meta.chapters at check time,
+-- plus = true when a quick check saw only the newest (there may be more) } }.
 -- A count only holds while the novel's chapter list has the same length (updated = stale).
 function Check.newCount(plugin, meta, saved)
     saved = saved or plugin.settings:readSetting("new_chapters") or {}
@@ -96,6 +98,13 @@ function Check.run(plugin, on_done)
                 card:update(string.format("%d/%d · %s", n, #entries, entry.meta.title), (n - 1) / #entries)
                 local result, err, cancelled = Download.fetch(plugin, card, function()
                     require("socket").sleep(source.delay)
+                    if source.latestChapters then
+                        -- quick check: only the newest chapters, 1 request (lnr/actions/quick)
+                        local latest, e = source.latestChapters(entry.meta.path)
+                        if not latest then return nil, e end
+                        local _new, gap = Quick.split(meta, latest)
+                        return { new = Check.count(known, latest, meta), plus = gap or nil }
+                    end
                     local novel, e = source.parseNovel(entry.meta.path)
                     if not novel then return nil, e end
                     if #novel.chapters == 0 then return nil, _("la fuente no devolvió capítulos") end
@@ -109,10 +118,10 @@ function Check.run(plugin, on_done)
                     report.failed[#report.failed + 1] = { entry = entry, err = tostring(err) }
                 else
                     if result.new > 0 then
-                        report.found[#report.found + 1] = { entry = entry, new = result.new }
+                        report.found[#report.found + 1] = { entry = entry, new = result.new, plus = result.plus }
                     end
                     results[Library.key(entry.meta)] = result.new > 0
-                        and { n = result.new, known = #meta.chapters } or false
+                        and { n = result.new, known = #meta.chapters, plus = result.plus } or false
                 end
             end
             report.checked = n

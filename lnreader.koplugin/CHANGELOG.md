@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.80.0
+- Quick check for new chapters (Weeb Central first): "Buscar capítulos nuevos" reads only the
+  series page (1 request, no full list). If none of its newest chapters is known yet, the report
+  shows "6+" (there may be more; open the series and use "↻ Actualizar capítulos").
+- Ready for novel sources (none uses it yet): "Continuar leyendo" and "Siguiente capítulo" add only
+  the new chapters at the end of the list. When the quick list may miss some, a box offers
+  "↻ Actualizar" (full list, then goes on). Chapters are never removed.
+
+## 0.79.1
+- Long chapter lists get 60 s instead of 20-30 s before giving up (Weeb Central full list, Madara/Anslid
+  chapter lists, JSON sources, updates). Fixes "sink timeout" on long series like Kingdom (899 chapters).
+  Page and picture downloads keep their limits.
+
 ## 0.79.0
 - "Registro de tiempos" now also logs each downloaded chapter ("bajar capítulo": network, pictures or
   pages, site pause, rest) and the whole download ("descarga total"). Off unless the setting is on.
