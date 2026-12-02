@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.76.0
+- New manga sources: MangaDex (Spanish chapters, from Spain and Latin America), MangaDex EN (English
+  chapters) and ManhwaWeb (Spanish manhwa). Turn each on or off in Ajustes > Fuentes > Manga.
+- MangaDex: many popular titles have no chapters there because of licensing; opening one says so.
+  Pages use MangaDex's smaller "data-saver" files. Chapters from several groups show as separate rows:
+  use the "Grupos" line to keep one per number.
+- ManhwaWeb: "Populares" uses the site's own popularity order. Pages are WebP.
+- Adult titles are not hidden on these three sources.
+
 ## 0.75.1
 - Test release: checks that updates come from LIncho.koplugin. No changes.
 

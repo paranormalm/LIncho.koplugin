@@ -20,7 +20,7 @@ Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o má
 
 **Novelas:** SkyNovels, Novelas Topcur, MiraiK Novels, Anslid, Novel Translations, Novelas MTL, NOVA.
 
-**Manga:** Weeb Central, ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
+**Manga:** MangaDex (español e inglés), ManhwaWeb, Weeb Central, ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
 
 Cada sitio se puede apagar o sacar de la búsqueda en **Ajustes > Fuentes**.
 

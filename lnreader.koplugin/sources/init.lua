@@ -19,6 +19,8 @@ local MODULES = {
     "sources/lectortmo",
     "sources/madara_sites", -- several sites: the module returns a list
     "sources/mangathemesia_sites",
+    "sources/mangadex", -- two sources (Spanish, English)
+    "sources/manhwaweb",
 }
 
 local sources, by_id = {}, {}
