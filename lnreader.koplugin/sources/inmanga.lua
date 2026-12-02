@@ -165,6 +165,21 @@ function InManga.parseNovel(path)
     }
 end
 
+-- Quick check for new chapters: only the chapter JSON (1 request; parseNovel also loads
+-- the manga page). Keeps the newest QUICK, so more new ones than that show up as a gap
+-- (no known chapter in the list) instead of being appended blindly.
+InManga.QUICK = 20
+function InManga.latestChapters(path)
+    local _mpath, id = mangaPath(path)
+    if not id then return nil, "Dirección de manga no válida" end
+    local chapters, err = chapterList(id)
+    if not chapters then return nil, err end
+    if #chapters == 0 then return nil, "No se encontraron capítulos" end
+    local out = {}
+    for i = math.max(1, #chapters - InManga.QUICK + 1), #chapters do out[#out + 1] = chapters[i] end
+    return out
+end
+
 local GONE = Health.NOTICE .. "Las imágenes de este capítulo ya no están en InManga (capítulo antiguo). "
     .. "Prueba con otro capítulo u otra fuente."
 

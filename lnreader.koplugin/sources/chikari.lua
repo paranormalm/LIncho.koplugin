@@ -17,6 +17,7 @@ local API = SITE .. "/api"
 local MIRROR = "cdn.chikari.moe"
 local MAX_JSON = 8 * 1024 * 1024
 local PER_PAGE = 36
+local QUICK = 20 -- chapters asked by the quick check
 local RATINGS = "&content_rating=safe,suggestive,erotica,pornographic"
 local STATUS = { releasing = "Ongoing", completed = "Completed", hiatus = "Hiatus", cancelled = "Cancelled",
     finished = "Completed", ongoing = "Ongoing" }
@@ -94,6 +95,34 @@ local function make(cfg)
         return str(path):match("^" .. cfg.folder:gsub("%p", "%%%0") .. "([%w_%-]+)$")
     end
 
+    -- Chapter rows of `items` (API order kept), appended to `out`.
+    local function rows(slug, items, out)
+        for _, c in ipairs(items) do
+            local n = type(c) == "table" and tonumber(c.number)
+            if n then
+                local num, title = numText(n), text(c.title)
+                local name = title
+                if name == "" then name = "Chapter " .. num
+                elseif manga and not name:lower():find("^ch") then name = "Chapter " .. num .. " - " .. name end
+                local vol = text(c.volume)
+                vol = vol ~= "" and ("Volume " .. vol) or nil
+                if manga then
+                    local scans = list(c.scans)
+                    if #scans == 0 then scans = { {} } end
+                    for _, s in ipairs(scans) do
+                        local scan = type(s) == "table" and text(s.slug) or ""
+                        out[#out + 1] = { name = name, number = n, volume = vol,
+                            group = type(s) == "table" and text(s.name) ~= "" and text(s.name) or nil,
+                            path = cfg.folder .. slug .. "/" .. num .. (scan ~= "" and ("?scan=" .. scan) or "") }
+                    end
+                else
+                    out[#out + 1] = { name = name, volume = vol, path = cfg.folder .. slug .. "/" .. num }
+                end
+            end
+        end
+        return out
+    end
+
     local function chapters(slug)
         local out, offset, total = {}, 0, 1
         while offset < total and offset < 20000 do
@@ -101,33 +130,24 @@ local function make(cfg)
             if not data then return nil, err end
             total = tonumber(data.total) or 0
             local got = list(data.items)
-            for _, c in ipairs(got) do
-                local n = type(c) == "table" and tonumber(c.number)
-                if n then
-                    local num, title = numText(n), text(c.title)
-                    local name = title
-                    if name == "" then name = "Chapter " .. num
-                    elseif manga and not name:lower():find("^ch") then name = "Chapter " .. num .. " - " .. name end
-                    local vol = text(c.volume)
-                    vol = vol ~= "" and ("Volume " .. vol) or nil
-                    if manga then
-                        local scans = list(c.scans)
-                        if #scans == 0 then scans = { {} } end
-                        for _, s in ipairs(scans) do
-                            local scan = type(s) == "table" and text(s.slug) or ""
-                            out[#out + 1] = { name = name, number = n, volume = vol,
-                                group = type(s) == "table" and text(s.name) ~= "" and text(s.name) or nil,
-                                path = cfg.folder .. slug .. "/" .. num .. (scan ~= "" and ("?scan=" .. scan) or "") }
-                        end
-                    else
-                        out[#out + 1] = { name = name, volume = vol, path = cfg.folder .. slug .. "/" .. num }
-                    end
-                end
-            end
+            rows(slug, got, out)
             if #got == 0 then break end
             offset = offset + #got
         end
         return out
+    end
+
+    -- Quick check: the newest QUICK chapters (newest first from the API, turned oldest-first;
+    -- a contiguous block, so no old chapter sits next to new ones), 1 request instead of
+    -- the title + every page of 500 (novels) / 200 (comics). Comics: one row per scan, as above.
+    function Chikari.latestChapters(path)
+        local slug = slugOf(path)
+        if not slug then return nil, "Dirección no válida" end
+        local data, err = api(cfg.api .. slug .. "/chapters?order=desc&limit=" .. QUICK .. "&offset=0")
+        if not data then return nil, err end
+        local items, asc = list(data.items), {}
+        for i = #items, 1, -1 do asc[#asc + 1] = items[i] end
+        return rows(slug, asc, {})
     end
 
     function Chikari.parseNovel(path)

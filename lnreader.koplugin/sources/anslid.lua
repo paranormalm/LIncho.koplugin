@@ -180,6 +180,17 @@ function Anslid.parseNovel(path)
     }
 end
 
+-- Quick check: only the chapter list POST (1 request instead of 2, skips the novel page).
+-- It is the whole free list, oldest first, so it can never hide a gap.
+function Anslid.latestChapters(path)
+    local list, locked = chapters(path)
+    if not list then return nil, locked end
+    if #list == 0 and locked > 0 then
+        return nil, "Anslid: esta novela solo tiene capítulos de pago.", true
+    end
+    return list
+end
+
 -- Capítulo ---------------------------------------------------------------------
 
 function Anslid.parseChapter(path)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.81.0
+- Quick check for new chapters in more sources: Madara sites, Anslid, Chikari (novels and manga),
+  InManga, MangaDex (Spanish and English) and ZonaTMO. Each checks with 1 request instead of 2.
+  Other sources already get the full list in one request, so they keep the normal check.
+
 ## 0.80.0
 - Quick check for new chapters (Weeb Central first): "Buscar capítulos nuevos" reads only the
   series page (1 request, no full list). If none of its newest chapters is known yet, the report

@@ -119,24 +119,21 @@ local function chapterName(ch)
     return name
 end
 
--- Every chapter (the API sends 25 per page), oldest first.
-local function chapters(slug)
-    local all, seen, page, pages = {}, {}, 1, 1
-    repeat
-        local data, err = api("/single/manga/" .. slug .. "/chapters?page=" .. page .. "&postsPerPage=50&order=asc")
-        if not data then return nil, err end
-        if type(data.pagination) == "table" then pages = tonumber(data.pagination.total_pages) or 1 end
-        for _, ch in ipairs(list(data.items)) do
-            local id, cslug = tonumber(ch.id), text(ch.slug)
-            if id and cslug ~= "" and not seen[id] then
-                seen[id] = true
-                local group = type(ch.group) == "table" and text(ch.group.name) or ""
-                all[#all + 1] = { n = tonumber(ch.chapter_number) or -1, id = id, name = chapterName(ch), group = group,
-                    path = "/manga/" .. slug .. "/" .. cslug .. "#" .. id }
-            end
+-- Adds the chapters of one API page to `all` (skipping ids in `seen`).
+local function collect(data, slug, all, seen)
+    for _, ch in ipairs(list(data.items)) do
+        local id, cslug = tonumber(ch.id), text(ch.slug)
+        if id and cslug ~= "" and not seen[id] then
+            seen[id] = true
+            local group = type(ch.group) == "table" and text(ch.group.name) or ""
+            all[#all + 1] = { n = tonumber(ch.chapter_number) or -1, id = id, name = chapterName(ch), group = group,
+                path = "/manga/" .. slug .. "/" .. cslug .. "#" .. id }
         end
-        page = page + 1
-    until page > pages or page > 200
+    end
+end
+
+-- Oldest first (by number, then id), in the shape of parseNovel's chapters.
+local function finish(all)
     table.sort(all, function(a, b)
         if a.n ~= b.n then return a.n < b.n end
         return a.id < b.id
@@ -145,6 +142,43 @@ local function chapters(slug)
         all[i] = { name = ch.name, path = ch.path, group = ch.group, number = ch.n >= 0 and ch.n or nil }
     end
     return all
+end
+
+local function pagesOf(data)
+    return type(data.pagination) == "table" and tonumber(data.pagination.total_pages) or 1
+end
+
+-- Every chapter (the API sends 25 per page), oldest first.
+local function chapters(slug)
+    local all, seen, page, pages = {}, {}, 1, 1
+    repeat
+        local data, err = api("/single/manga/" .. slug .. "/chapters?page=" .. page .. "&postsPerPage=50&order=asc")
+        if not data then return nil, err end
+        pages = pagesOf(data)
+        collect(data, slug, all, seen)
+        page = page + 1
+    until page > pages or page > 200
+    return finish(all)
+end
+
+-- Quick check: 1 request, the newest 25 chapters (order=desc sorts by number, 2026-12-02).
+-- If more pages exist, the lowest number on this page is dropped: another group's copy of it
+-- may sit on page 2, and a known copy here would hide that gap.
+function ZonaTMO.latestChapters(path)
+    local slug = slugOf(path)
+    if not slug then return nil, "Dirección de manga no válida" end
+    local data, err = api("/single/manga/" .. slug .. "/chapters?page=1&postsPerPage=50&order=desc")
+    if not data then return nil, err end
+    local all = {}
+    collect(data, slug, all, {})
+    if pagesOf(data) > 1 then
+        local low = math.huge
+        for _, ch in ipairs(all) do low = math.min(low, ch.n) end
+        local keep = {}
+        for _, ch in ipairs(all) do if ch.n ~= low then keep[#keep + 1] = ch end end
+        all = keep
+    end
+    return finish(all)
 end
 
 function ZonaTMO.parseNovel(path)

@@ -13,6 +13,7 @@ local str = Text.str
 local MAX_HTML = 4 * 1024 * 1024
 local PAGE_DELAY = 0.5 -- the site's own pages: two per second
 local BLOCK_MAX = 6000 -- a list card is never longer; stops a card from swallowing the sidebar
+local QUICK = 20 -- quick check: newest chapters kept (more new ones -> "gap", full refresh)
 local STATUS = {
     ongoing = "En curso", ["on going"] = "En curso", ["en curso"] = "En curso", ["en emisión"] = "En curso",
     activo = "En curso", completed = "Completado", completado = "Completado", finalizado = "Completado",
@@ -262,6 +263,25 @@ function Madara.new(opts)
             genres = genres,
             chapters = list,
         }
+    end
+
+    -- Quick check: only the chapter list request (skips the manga page), cut to the QUICK newest
+    -- (a contiguous run, so Quick.split still spots a gap). Cutting also keeps a site-wide change
+    -- of chapter addresses from looking like hundreds of new chapters: then none is known -> gap.
+    function S.latestChapters(path)
+        local mpath = mangaPath(path)
+        if not mpath then return nil, "Dirección de manga no válida" end
+        wait()
+        local ajax, err = Http.post(site() .. mpath .. "ajax/chapters/", MAX_HTML, nil, { Referer = site() .. mpath })
+        local list = ajax and chapterList(ajax, mpath) or {}
+        if #list == 0 then -- some sites list them on the manga page itself
+            local html, gerr = get(mpath)
+            if not html then return nil, gerr or err end
+            list = chapterList(html, mpath)
+        end
+        local out = {}
+        for i = math.max(1, #list - QUICK + 1), #list do out[#out + 1] = list[i] end
+        return out
     end
 
     -- The chapter's pages, in order, as absolute image URLs.

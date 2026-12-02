@@ -14,6 +14,7 @@ local COVERS = "https://uploads.mangadex.org/covers/"
 local MAX_JSON = 8 * 1024 * 1024
 local PER_PAGE = 30
 local FEED_LIMIT = 500
+local QUICK_LIMIT = 40 -- feed rows for the quick check (several groups per number)
 local RATINGS = { "safe", "suggestive", "erotica", "pornographic" }
 
 local SITES = {
@@ -138,30 +139,27 @@ local function make(cfg)
     local function number(v) return tonumber(text(v)) end
     local function numText(n) return (string.format("%.2f", n):gsub("0+$", ""):gsub("%.$", "")) end
 
-    -- Every readable chapter in our languages, by number (several groups = several rows).
-    local function chapters(id)
-        local all, offset, total = {}, 0, 1
-        local query = "/manga/" .. id .. "/feed?limit=" .. FEED_LIMIT .. "&" .. many("translatedLanguage", cfg.langs)
-            .. "&" .. many("contentRating", RATINGS) .. "&" .. many("includes", { "scanlation_group" })
-            .. "&includeExternalUrl=0&order%5Bchapter%5D=asc&offset="
-        while offset < total and offset < 10000 do
-            local data, err = api(query .. offset)
-            if not data then return nil, err end
-            total = tonumber(data.total) or 0
-            local got = list(data.data)
-            for _, ch in ipairs(got) do
-                local a = type(ch) == "table" and list(ch.attributes) or {}
-                if type(ch.id) == "string" and (tonumber(a.pages) or 0) > 0 and a.isUnavailable ~= true
-                    and type(a.externalUrl) ~= "string" then
-                    local groups, seen = {}, {}
-                    names(ch, "scanlation_group", groups, seen)
-                    all[#all + 1] = { id = ch.id, n = number(a.chapter), vol = text(a.volume),
-                        title = text(a.title), group = table.concat(groups, ", "), at = text(a.publishAt) }
-                end
+    local feed = "/feed?" .. many("translatedLanguage", cfg.langs) .. "&" .. many("contentRating", RATINGS)
+        .. "&" .. many("includes", { "scanlation_group" }) .. "&includeExternalUrl=0"
+
+    -- Readable rows of one feed answer, added to `all`. Returns how many rows the answer had.
+    local function rows(data, all)
+        local got = list(data.data)
+        for _, ch in ipairs(got) do
+            local a = type(ch) == "table" and list(ch.attributes) or {}
+            if type(ch.id) == "string" and (tonumber(a.pages) or 0) > 0 and a.isUnavailable ~= true
+                and type(a.externalUrl) ~= "string" then
+                local groups, seen = {}, {}
+                names(ch, "scanlation_group", groups, seen)
+                all[#all + 1] = { id = ch.id, n = number(a.chapter), vol = text(a.volume),
+                    title = text(a.title), group = table.concat(groups, ", "), at = text(a.publishAt) }
             end
-            if #got == 0 then break end
-            offset = offset + #got
         end
+        return #got
+    end
+
+    -- Rows sorted oldest-first, as chapter items (several groups = several rows).
+    local function finish(all)
         table.sort(all, function(a, b)
             local x, y = a.n or -1, b.n or -1
             if x ~= y then return x < y end
@@ -183,6 +181,39 @@ local function make(cfg)
                 group = ch.group ~= "" and ch.group or nil, volume = v and (cfg.volume .. " " .. v) or nil }
         end
         return out
+    end
+
+    -- Every readable chapter in our languages, by number.
+    local function chapters(id)
+        local all, offset, total = {}, 0, 1
+        local query = "/manga/" .. id .. feed .. "&limit=" .. FEED_LIMIT .. "&order%5Bchapter%5D=asc&offset="
+        while offset < total and offset < 10000 do
+            local data, err = api(query .. offset)
+            if not data then return nil, err end
+            total = tonumber(data.total) or 0
+            local got = rows(data, all)
+            if got == 0 then break end
+            offset = offset + got
+        end
+        return finish(all)
+    end
+
+    -- Quick check: 1 feed request, highest chapter numbers first (no manga info request, no
+    -- 500-row pages). When the answer is full, rows of its lowest number are dropped: other
+    -- groups' rows of that number may be cut off, and a known one there could hide a gap.
+    function MangaDex.latestChapters(path)
+        local id = str(path):match("^/manga/([%x%-]+)$")
+        if not id then return nil, "Dirección de manga no válida" end
+        local data, err = api("/manga/" .. id .. feed .. "&limit=" .. QUICK_LIMIT .. "&order%5Bchapter%5D=desc&offset=0")
+        if not data then return nil, err end
+        local all = {}
+        if rows(data, all) >= QUICK_LIMIT then
+            local low, keep = nil, {}
+            for _, ch in ipairs(all) do if ch.n and (not low or ch.n < low) then low = ch.n end end
+            for _, ch in ipairs(all) do if ch.n ~= low then keep[#keep + 1] = ch end end
+            all = keep
+        end
+        return finish(all)
     end
 
     function MangaDex.parseNovel(path)

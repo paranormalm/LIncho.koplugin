@@ -1,2 +1,2 @@
 -- Versión del plugin: súbela en cada entrega y anótalo en CHANGELOG.md.
-return "0.80.0"
+return "0.81.0"
