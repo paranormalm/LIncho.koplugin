@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.79.0
+- "Registro de tiempos" now also logs each downloaded chapter ("bajar capítulo": network, pictures or
+  pages, site pause, rest) and the whole download ("descarga total"). Off unless the setting is on.
+- New PC/Kindle terminal tool `tests/dlspeed.sh` (not in the plugin zip): same chapters, plugin code vs curl.
+
+## 0.78.0
+- Manga: turning back on the first page opens the previous chapter at its last page (same
+  setting as "Pasar al siguiente capítulo al terminar"). Downloads it again if it was deleted.
+- New gesture action "LectorIncho: capítulo anterior (manga)": opens the previous chapter at page 1.
+
 ## 0.77.2
 - Code cleanup: one shared cover function for all screens. No visible changes.
 

@@ -27,6 +27,8 @@ function Lifecycle.onReaderReady(plugin)
         if not entry then return end
         local sok, serr = pcall(Strips.onReaderReady, plugin, entry, chapter)
         if not sok then logger.warn("LNReader: tall strips", serr) end
+        local lok, lerr = pcall(require("lnr/actions/nextchapter").land, plugin, chapter) -- after strips: previous chapter: first/last page
+        if not lok then logger.warn("LNReader: previous chapter page", lerr) end
         if not chapter then Progress.unfinishOpened(plugin) end -- novel book, not a manga chapter
         -- para "Continuar leyendo" en la pantalla de inicio
         plugin.settings:saveSetting("last_novel", { source = entry.meta.source, id = entry.meta.id })

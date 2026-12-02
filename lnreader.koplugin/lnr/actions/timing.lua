@@ -62,6 +62,25 @@ end
 
 local function since_ms(t) return time.to_ms(time.since(t)) end
 
+-- One downloaded chapter. t = time.now() before its subprocess; r = the subprocess result, whose
+-- `net` (chapter request(s)), `extra` (pictures or manga pages) and `wait` (site pause) are seconds.
+-- "resto" = subprocess start/stop + waiting for KOReader to notice it ended + saving.
+function Timing.chapter(t, label, r)
+    if not Timing.enabled() then return end
+    local total = since_ms(t)
+    local net, extra, wait = (r and r.net) or 0, (r and r.extra) or 0, (r and r.wait) or 0
+    local rest = total / 1000 - net - extra - wait
+    Timing.write("bajar capítulo", total, string.format("%s: red %.2f s, %s %.2f s, pausa %.2f s, resto %.2f s",
+        label, net, r and r.extra_name or "extra", extra, wait, rest))
+end
+
+-- The whole download: n chapters saved, started at t.
+function Timing.batch(t, n)
+    if not Timing.enabled() or n == 0 then return end
+    local total = since_ms(t)
+    Timing.write("descarga total", total, string.format("%d cap., %.2f s por capítulo", n, total / 1000 / n))
+end
+
 -- Logs after the screen has been painted: tickAfterNext runs after the next repaint.
 local function afterPaint(step, t, detail)
     UIManager:tickAfterNext(function() Timing.write(step, since_ms(t), detail) end)

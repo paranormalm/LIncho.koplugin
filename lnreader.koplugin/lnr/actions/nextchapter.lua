@@ -167,31 +167,69 @@ function NextChapter.waiting(entry)
     end
 end
 
--- Manga: each chapter is its own .cbz. Open the next one; download it first if needed.
-function NextChapter.manga(plugin, entry, current, source, at_end)
+-- Where the next opened manga chapter starts: { key = chapter key, at = "first" | "last" }.
+-- Set just before opening, used once on ReaderReady (KOReader would restore the .sdr spot).
+local landing
+
+-- Manga: each chapter is its own .cbz. Open the next one (or, with `back`, the previous one);
+-- download it first if needed. `turned`: reached by turning the page past the end (or, with
+-- `back`, before the first page), not called by the user.
+function NextChapter.manga(plugin, entry, current, source, turned, back)
     local meta = entry.meta
     local at = current and indexOf(meta.chapters, current)
     if not at then return UI.notify(plugin, _("No se encontró el capítulo abierto.")) end
-    -- the next one shown: duplicates hidden by the group filter are skipped
+    -- the next/previous one shown: duplicates hidden by the group filter are skipped
     local i
     for _n, v in ipairs(require("lnr/data/groups").visible(meta)) do
-        if v > at then i = v break end
+        if back then
+            if v < at then i = v end
+        elseif v > at then i = v break end
     end
-    local nxt = i and meta.chapters[i]
-    if not nxt then return UI.notify(plugin, _("Este es el último capítulo conocido.\nBusca capítulos nuevos en Capítulos.")) end
-    -- at_end: the chapter we leave was finished by turning the page, not closed by the user
+    local target = i and meta.chapters[i]
+    if not target then
+        if back then return UI.notify(plugin, _("Este es el primer capítulo.")) end
+        return UI.notify(plugin, _("Este es el último capítulo conocido.\nBusca capítulos nuevos en Capítulos."))
+    end
+    -- previous chapter: page 1 from the gesture, last page when turning back from page 1
+    landing = back and { key = Library.chapterKey(target), at = turned and "last" or "first" } or nil
+    -- the chapter we leave was finished by turning the page, not closed by the user
     local file = plugin.ui and plugin.ui.document and plugin.ui.document.file
     local function quiet()
-        if at_end and file then require("lnr/actions/lifecycle").quiet[Library.canonical(file)] = true end
+        if turned and not back and file then require("lnr/actions/lifecycle").quiet[Library.canonical(file)] = true end
     end
-    if Library.hasChapter(entry, nxt) then
+    if Library.hasChapter(entry, target) then
         quiet()
-        return UI.open(plugin, Library.chapterFile(entry, nxt))
+        return UI.open(plugin, Library.chapterFile(entry, target))
     end
-    if not source then return UI.notify(plugin, _("La fuente de esta novela no está instalada")) end
-    -- the usual download of one tapped chapter (it offers to open it at the end; at_end opens it)
+    if not source then landing = nil return UI.notify(plugin, _("La fuente de esta novela no está instalada")) end
+    -- the usual download of one tapped chapter (it offers to open it at the end; `turned` opens it)
     return Download.run(plugin, { source = source, entry = entry, meta = meta,
-        open_now = at_end, before_open = quiet }, { i })
+        open_now = turned, before_open = quiet }, { i })
+end
+
+-- ReaderReady: put a previous chapter on its first or last page (once).
+function NextChapter.land(plugin, chapter)
+    local want = landing
+    landing = nil
+    if not (want and chapter and Library.chapterKey(chapter) == want.key) then return end
+    local reader = plugin.ui
+    UIManager:nextTick(function()
+        local doc = reader.document
+        if not doc then return end
+        local page = want.at == "last" and doc:getPageCount() or 1
+        reader:handleEvent(require("ui/event"):new("GotoPage", page))
+    end)
+end
+
+-- "Capítulo anterior" (gesture): manga only.
+function NextChapter.previous(plugin)
+    local file = plugin.ui and plugin.ui.document and plugin.ui.document.file
+    if not file then return UI.notify(plugin, _("Abre un manga de LectorIncho para usar «Capítulo anterior».")) end
+    local entry, current = Library.owner(Settings.libraryDir(plugin), file)
+    if not (entry and Library.isManga(entry.meta)) then
+        return UI.notify(plugin, _("«Capítulo anterior» solo funciona con manga de LectorIncho."))
+    end
+    return NextChapter.manga(plugin, entry, current, sources.get(entry.meta.source), false, true)
 end
 
 -- Manga, setting on: turning past the last page opens the next chapter instead of KOReader's
@@ -223,6 +261,48 @@ function NextChapter.hookEnd(plugin)
         if not ok then logger.warn("LNReader: end of book", handled) end
         if ok and handled then return true end
         return original(st, ...)
+    end
+end
+
+-- Manga, same setting: turning back on the first page opens the previous chapter at its last
+-- page. ReaderPaging (cbz) does nothing there, so its page turn is wrapped on this reader only:
+-- if nothing moved, we were at the very start.
+function NextChapter.atStart(plugin)
+    if not Settings.autoNextManga(plugin) then return end
+    local file = plugin.ui.document and plugin.ui.document.file
+    if not file then return end
+    local entry, current = Library.owner(Settings.libraryDir(plugin), file)
+    if not (entry and current and Library.isManga(entry.meta)) then return end
+    local now = os.time()
+    if plugin.start_jump_at and now - plugin.start_jump_at < 3 then return end -- double tap
+    plugin.start_jump_at = now
+    UIManager:tickAfterNext(function()
+        local ok, err = pcall(NextChapter.manga, plugin, entry, current, sources.get(entry.meta.source), true, true)
+        if not ok then logger.warn("LNReader: previous chapter at start", err) end
+    end)
+end
+
+function NextChapter.hookStart(plugin)
+    local paging = plugin.ui and plugin.ui.paging
+    if not (paging and plugin.ui.document) or rawget(paging, "onGotoViewRel") then return end
+    local original = paging.onGotoViewRel
+    local function spot(pg)
+        local va = pg.visible_area
+        return pg:getTopPage(), pg:getTopPosition(), va and va.x, va and va.y
+    end
+    paging.onGotoViewRel = function(pg, diff, no_page_turn, ...)
+        local check = type(diff) == "number" and diff < 0 and no_page_turn ~= true
+        local okb, p1, t1, x1, y1 = pcall(spot, pg)
+        check = check and okb and p1 == 1
+        local ret = original(pg, diff, no_page_turn, ...)
+        if check then
+            local oka, p2, t2, x2, y2 = pcall(spot, pg)
+            if oka and p2 == 1 and t2 == t1 and x2 == x1 and y2 == y1 then
+                local ok, err = pcall(NextChapter.atStart, plugin)
+                if not ok then logger.warn("LNReader: start of book", err) end
+            end
+        end
+        return ret
     end
 end
 

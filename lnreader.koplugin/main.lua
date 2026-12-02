@@ -44,6 +44,7 @@ function LNReader:init()
     self:onDispatcherRegisterActions()
     pcall(function() require("lnr/screens/icons").installShortcutIcon() end) -- never blocks start-up
     require("lnr/actions/nextchapter").hookEnd(self) -- manga: last page -> next chapter
+    require("lnr/actions/nextchapter").hookStart(self) -- manga: back on page 1 -> previous chapter
     pcall(function() require("lnr/actions/timing").install(self) end) -- timing log (off by default)
     local current = self.ui.document and self.ui.document.file
     UIManager:nextTick(function()
@@ -71,6 +72,12 @@ function LNReader:onDispatcherRegisterActions()
         title    = _("LectorIncho: siguiente capítulo"),
         reader   = true,
     })
+    Dispatcher:registerAction("lnreader_prev_chapter", {
+        category = "none",
+        event    = "LNReaderPrevChapter",
+        title    = _("LectorIncho: capítulo anterior (manga)"),
+        reader   = true,
+    })
 end
 
 function LNReader:onOpenLNReader()
@@ -81,6 +88,12 @@ end
 -- Descarga el siguiente capítulo, rehace el libro y lo reabre ahí (solo si el usuario lo pide).
 function LNReader:onLNReaderNextChapter()
     require("lnr/actions/nextchapter").run(self)
+    return true
+end
+
+-- Manga: abre el capítulo anterior (en su primera página).
+function LNReader:onLNReaderPrevChapter()
+    require("lnr/actions/nextchapter").previous(self)
     return true
 end
 

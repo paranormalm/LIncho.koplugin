@@ -20,7 +20,11 @@ local Library = require("lnr/data/library")
 local Pictures = require("lnr/data/pictures")
 local Progress = require("lnr/data/progress")
 local Settings = require("lnr/data/settings")
+local Timing = require("lnr/actions/timing")
+local time = require("ui/time")
 local Busy = require("lnr/screens/busy")
+-- wall clock in seconds (subprocess side of the timing log); test stubs may lack gettime
+local function clock() local s = require("socket"); return s.gettime and s.gettime() or os.time() end
 local UI = require("lnr/screens/common")
 local Health = require("lnr/data/health")
 local sources = require("sources/init")
@@ -237,6 +241,7 @@ function Download.run(plugin, ctx, indices, on_done)
         local need_cover = not ctx.cover_file and not (entry and Library.exists(Library.coverPath(entry)))
         local problem, added = nil, 0
         local remaining = {} -- lo que falta de la tanda si un capítulo falla (para "Reintentar")
+        local t_all = time.now() -- timing log only
 
         for n, i in ipairs(indices) do
             local chapter = meta.chapters[i]
@@ -246,6 +251,7 @@ function Download.run(plugin, ctx, indices, on_done)
                     break
                 end
                 card:update(string.format(_("Capítulo %d de %d"), n, #indices), (n - 1) / #indices)
+                local t_ch = time.now() -- timing log only
                 local cover_url = need_cover and meta.cover_url or nil
                 if manga then
                     -- the folder comes first: the subprocess writes the .cbz straight into it
@@ -293,16 +299,19 @@ function Download.run(plugin, ctx, indices, on_done)
                             return { pages = 0, cover = Cover.download(cover_url, source.image_headers) }
                         end
                         socket.sleep(source.delay)
+                        local t1 = clock()
                         local pages, e = source.parseChapter(chapter.path)
                         if not pages then
                             socket.sleep(3)
                             pages, e = source.parseChapter(chapter.path)
                         end
                         if not pages then return nil, e end
+                        local t2 = clock()
                         -- every page, one request per source.delay; a failed page is retried once
                         local count, werr = Cbz.write(tmp, pages, source.image_headers, source.delay, pageDone, shrink)
                         if not count then return nil, werr end
-                        return { pages = count, cover = Cover.download(cover_url, source.image_headers) }
+                        return { pages = count, cover = Cover.download(cover_url, source.image_headers),
+                            net = t2 - t1, extra = clock() - t2, extra_name = "páginas", wait = source.delay }
                     end)
                     polling = false
                     if prog then os.remove(prog) end
@@ -337,10 +346,12 @@ function Download.run(plugin, ctx, indices, on_done)
                     need_cover = false
                     ctx.cover_file = ctx.cover_file or Download.cacheCover(plugin, meta, result.cover)
                     added = added + 1
+                    Timing.chapter(t_ch, string.format("cap. %d (%d pág.)", i, result.pages or 0), result)
                 else
                     local result, err, cancelled = Download.fetch(plugin, card, function()
                         local socket = require("socket")
                         socket.sleep(source.delay)
+                        local t1 = clock()
                         local content, e = source.parseChapter(chapter.path)
                         if not content then
                             -- un corte breve de Wi-Fi o del sitio: un segundo intento tras una pausa
@@ -348,12 +359,14 @@ function Download.run(plugin, ctx, indices, on_done)
                             content, e = source.parseChapter(chapter.path)
                         end
                         if not content then return nil, e end
+                        local t2 = clock()
                         -- las imágenes del texto, a una carpeta temporal; una que falla no frena el capítulo
                         local stage = Download.pictureStage()
                         pcall(Pictures.remove, stage)
                         pcall(Pictures.fetch, content, source.markdown, stage, source.image_headers, source.delay)
                         -- si falta la portada, viaja en el mismo subproceso que el primer capítulo
-                        return { content = content, cover = Cover.download(cover_url, source.image_headers) }
+                        return { content = content, cover = Cover.download(cover_url, source.image_headers),
+                            net = t2 - t1, extra = clock() - t2, extra_name = "imágenes", wait = source.delay }
                     end)
                     if cancelled then
                         problem = _("Descarga cancelada")
@@ -385,9 +398,12 @@ function Download.run(plugin, ctx, indices, on_done)
                     end
                     pcall(Pictures.move, Download.pictureStage(), Library.pictureDir(entry, chapter))
                     added = added + 1
+                    Timing.chapter(t_ch, "cap. " .. i, result)
                 end
             end
         end
+
+        Timing.batch(t_all, added)
 
         -- tras un fallo: Reintentar sigue desde el capítulo que falló (sin huecos en el libro)
         local function retryText(text)
