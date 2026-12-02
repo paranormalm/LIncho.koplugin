@@ -4,7 +4,6 @@ local Dispatcher = require("dispatcher")
 local LuaSettings = require("luasettings")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local logger = require("logger")
 local _ = require("gettext")
 
 local Delete = require("lnr/actions/delete")

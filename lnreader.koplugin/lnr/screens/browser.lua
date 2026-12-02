@@ -13,13 +13,11 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local NetworkMgr = require("ui/network/manager")
-local RenderImage = require("ui/renderimage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local Trapper = require("ui/trapper")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local Blitbuffer = require("ffi/blitbuffer")
-local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local md5 = require("ffi/sha2").md5
 local _ = require("gettext")
@@ -37,26 +35,7 @@ local text, spaced, box, tap = Draw.text, Draw.spaced, Draw.box, Draw.tap
 local span, gap, spread = Draw.span, Draw.gap, Draw.spread
 
 -- Portadas ya reducidas, para volver a una página sin decodificar otra vez (unas dos páginas).
-local COVERS_KEPT = 20
-local covers = {} -- la más reciente al final: { key, bb }
-
-local function coverImage(path, width, height)
-    local info = lfs.attributes(path) or {}
-    local key = table.concat({ path, tostring(info.modification), tostring(info.size), width, height }, "|")
-    for i, cover in ipairs(covers) do
-        if cover.key == key then
-            table.insert(covers, table.remove(covers, i))
-            return cover.bb
-        end
-    end
-    local bb = assert(RenderImage:renderImageFile(path, false), "imagen no válida")
-    local factor = math.min(width / bb:getWidth(), height / bb:getHeight())
-    bb = RenderImage:scaleBlitBuffer(bb,
-        math.max(1, math.floor(bb:getWidth() * factor)), math.max(1, math.floor(bb:getHeight() * factor)), true)
-    covers[#covers + 1] = { key = key, bb = bb }
-    if #covers > COVERS_KEPT then table.remove(covers, 1) end
-    return bb
-end
+local covers = { kept = 20 }
 
 -- Portada con marco fino; si no hay o no se puede leer, un recuadro con el icono de libros.
 local function coverBox(u, path, width, height)
@@ -65,7 +44,7 @@ local function coverBox(u, path, width, height)
     local content
     if path then
         local ok, err = pcall(function()
-            content = ImageWidget:new{ image = coverImage(path, inner_w, inner_h), image_disposable = false }
+            content = ImageWidget:new{ image = Draw.coverImage(path, inner_w, inner_h, covers), image_disposable = false }
             content:getSize()
         end)
         if not ok then

@@ -74,16 +74,14 @@ end
 function Draw.span(n) return VerticalSpan:new{ width = n } end
 function Draw.gap(n) return HorizontalSpan:new{ width = n } end
 
-local COVERS_KEPT = 3
-local covers = {} -- la más reciente al final: { key, bb }
-
 -- Portada reducida para caber en el hueco sin deformar. Si el archivo cambia, se vuelve a leer.
-local function coverImage(path, width, height)
+-- cache = { kept = N }: guarda las N últimas (la más reciente al final: { key, bb }).
+function Draw.coverImage(path, width, height, cache)
     local info = lfs.attributes(path) or {}
     local key = table.concat({ path, tostring(info.modification), tostring(info.size), width, height }, "|")
-    for i, cover in ipairs(covers) do
+    for i, cover in ipairs(cache) do
         if cover.key == key then
-            table.insert(covers, table.remove(covers, i))
+            table.insert(cache, table.remove(cache, i))
             return cover.bb
         end
     end
@@ -91,10 +89,12 @@ local function coverImage(path, width, height)
     local factor = math.min(width / bb:getWidth(), height / bb:getHeight())
     bb = RenderImage:scaleBlitBuffer(bb,
         math.max(1, math.floor(bb:getWidth() * factor)), math.max(1, math.floor(bb:getHeight() * factor)), true)
-    covers[#covers + 1] = { key = key, bb = bb }
-    if #covers > COVERS_KEPT then table.remove(covers, 1) end
+    cache[#cache + 1] = { key = key, bb = bb }
+    if #cache > cache.kept then table.remove(cache, 1) end
     return bb
 end
+
+local covers = { kept = 3 }
 
 -- Portada con marco fino (inicio y detalles). Sin archivo o si no se puede leer: "Sin portada".
 function Draw.cover(path, width, height, fallback)
@@ -104,7 +104,7 @@ function Draw.cover(path, width, height, fallback)
     if path and lfs.attributes(path, "mode") == "file" then
         local ok, err = pcall(function()
             content = ImageWidget:new{
-                image = coverImage(path, inner.w, inner.h),
+                image = Draw.coverImage(path, inner.w, inner.h, covers),
                 image_disposable = false, -- se queda en la caché de arriba
             }
             content:getSize()

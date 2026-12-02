@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.2
+- Code cleanup: one shared cover function for all screens. No visible changes.
+
+## 0.77.1
+- Code cleanup: removed unused code. No visible changes.
+
 ## 0.77.0
 - New source: Chikari (chikari.moe), in English. The first English novel source: about 3,000 novels
   (Shadow Slave, Lord of the Mysteries, Reverend Insanity…), with bold and italics kept.

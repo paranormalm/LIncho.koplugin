@@ -26,11 +26,7 @@ local function batchSize(plugin)
     return math.floor(n)
 end
 
-local function indexOf(list, value)
-    for i, v in ipairs(list or {}) do
-        if v == value then return i end
-    end
-end
+local indexOf = NextChapter.indexOf
 
 local function chapterIndex(meta, key)
     for i, ch in ipairs(meta.chapters) do

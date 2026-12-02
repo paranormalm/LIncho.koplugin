@@ -17,11 +17,12 @@ local sources = require("sources/init")
 
 local NextChapter = {}
 
-local function indexOf(list, value)
+function NextChapter.indexOf(list, value)
     for i, v in ipairs(list or {}) do
         if v == value then return i end
     end
 end
+local indexOf = NextChapter.indexOf
 
 -- After the reopen: keep the old spot in KOReader's "Back" history, then jump to TOC entry `index`.
 function NextChapter.jump(reader, index, count)

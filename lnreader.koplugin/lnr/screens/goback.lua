@@ -85,7 +85,4 @@ function GoBack.resume(plugin)
     if not ok then logger.warn("LNReader: go back", err) end
 end
 
--- Tests only.
-function GoBack._state() return { target = target, opening = opening, book = book, pending = pending } end
-
 return GoBack
