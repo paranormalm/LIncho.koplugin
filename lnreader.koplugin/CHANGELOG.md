@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.75.1
+- Test release: checks that updates come from LIncho.koplugin. No changes.
+
 ## 0.75.0
 - Updates now come from github.com/paranormalm/LIncho.koplugin (the new home of the plugin).
   Ajustes > App shows the new link. Nothing else changes: books, chapters and progress are not touched.
