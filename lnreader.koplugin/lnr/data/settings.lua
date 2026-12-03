@@ -55,9 +55,11 @@ function Settings.readChapters(plugin, manga)
     return n or (manga and 1 or 10)
 end
 
--- Mark chapters read on close, from the reading position (on by default).
-function Settings.marksRead(plugin)
-    return plugin.settings:readSetting("mark_read") ~= false
+-- Chapters are always marked read on close, from the reading position (0.87.0: the on/off was
+-- removed; off stopped "eliminar leídos", delete-after-reading and the manga limit from freeing space).
+-- An old saved mark_read = false is ignored.
+function Settings.marksRead(_plugin)
+    return true
 end
 
 -- Manga: store big WebP pages as screen-sized JPGs while downloading (off by default).

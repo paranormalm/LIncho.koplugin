@@ -134,7 +134,7 @@ local function chapterList(id)
         return a.date < b.date
     end)
     local chapters = {}
-    for i, r in ipairs(rows) do chapters[i] = { name = r.name, path = r.path } end
+    for i, r in ipairs(rows) do chapters[i] = { name = r.name, path = r.path, date = r.date } end
     return chapters
 end
 

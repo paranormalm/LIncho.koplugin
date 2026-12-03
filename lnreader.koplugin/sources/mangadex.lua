@@ -177,7 +177,7 @@ local function make(cfg)
             local name = ch.n and (cfg.chapter .. " " .. numText(ch.n)) or cfg.oneshot
             if ch.title ~= "" then name = name .. " - " .. ch.title end
             local v = vol[ch.n or ch.id]
-            out[i] = { name = name, path = "/chapter/" .. ch.id, number = ch.n,
+            out[i] = { name = name, path = "/chapter/" .. ch.id, number = ch.n, date = ch.at,
                 group = ch.group ~= "" and ch.group or nil, volume = v and (cfg.volume .. " " .. v) or nil }
         end
         return out

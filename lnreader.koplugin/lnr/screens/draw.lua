@@ -75,7 +75,28 @@ end
 function Draw.span(n) return VerticalSpan:new{ width = n } end
 function Draw.gap(n) return HorizontalSpan:new{ width = n } end
 
--- Portada reducida para caber en el hueco sin deformar. Si el archivo cambia, se vuelve a leer.
+-- Esquinas redondeadas (al estilo ZenOS): un poco menos en portadas pequeñas.
+function Draw.coverRadius(width, height)
+    return math.min(Screen:scaleBySize(8), math.floor(math.min(width, height) / 10))
+end
+
+-- Pinta de blanco lo que queda fuera de las esquinas redondeadas.
+local function roundCorners(bb, radius)
+    local w, h = bb:getWidth(), bb:getHeight()
+    for row = 0, radius - 1 do
+        local dy = radius - row - 0.5
+        local cut = radius - math.floor(math.sqrt(radius * radius - dy * dy) + 0.5)
+        if cut > 0 then
+            bb:paintRect(0, row, cut, 1, Draw.WHITE)
+            bb:paintRect(w - cut, row, cut, 1, Draw.WHITE)
+            bb:paintRect(0, h - 1 - row, cut, 1, Draw.WHITE)
+            bb:paintRect(w - cut, h - 1 - row, cut, 1, Draw.WHITE)
+        end
+    end
+end
+
+-- Portada que llena el hueco entero: se amplía y se recorta lo que sobra (centrado), con esquinas
+-- redondeadas. Si el archivo cambia, se vuelve a leer.
 -- cache = { kept = N }: guarda las N últimas (la más reciente al final: { key, bb }).
 function Draw.coverImage(path, width, height, cache)
     local info = lfs.attributes(path) or {}
@@ -86,45 +107,55 @@ function Draw.coverImage(path, width, height, cache)
             return cover.bb
         end
     end
-    local bb = assert(RenderImage:renderImageFile(path, false), "imagen no válida")
-    local factor = math.min(width / bb:getWidth(), height / bb:getHeight())
-    bb = RenderImage:scaleBlitBuffer(bb,
-        math.max(1, math.floor(bb:getWidth() * factor)), math.max(1, math.floor(bb:getHeight() * factor)), true)
+    local src = assert(RenderImage:renderImageFile(path, false), "imagen no válida")
+    local src_w, src_h = src:getWidth(), src:getHeight()
+    local factor = math.max(width / src_w, height / src_h)
+    local scaled_w = math.max(width, math.ceil(src_w * factor))
+    local scaled_h = math.max(height, math.ceil(src_h * factor))
+    local scaled = RenderImage:scaleBlitBuffer(src, scaled_w, scaled_h, true)
+    local bb = Blitbuffer.new(width, height, scaled:getType())
+    bb:blitFrom(scaled, 0, 0, math.floor((scaled:getWidth() - width) / 2),
+        math.floor((scaled:getHeight() - height) / 2), width, height)
+    scaled:free()
+    roundCorners(bb, Draw.coverRadius(width, height))
     cache[#cache + 1] = { key = key, bb = bb }
-    if #cache > cache.kept then table.remove(cache, 1) end
+    if #cache > cache.kept then table.remove(cache, 1) end -- puede seguir en pantalla: no se libera
     return bb
+end
+
+-- Hueco de portada: la imagen, o "fallback" (un widget) sobre un recuadro gris claro redondeado.
+function Draw.coverBox(path, width, height, cache, fallback)
+    local dimen = Geom:new{ w = width, h = height }
+    if Settings.covers_on and path and lfs.attributes(path, "mode") == "file" then
+        local ok, result = pcall(function()
+            local image = ImageWidget:new{
+                image = Draw.coverImage(path, width, height, cache),
+                image_disposable = false, -- se queda en la caché
+            }
+            image:getSize()
+            return image
+        end)
+        if ok then return CenterContainer:new{ dimen = dimen, result } end
+        logger.warn("LNReader: no se pudo mostrar la portada", path, result)
+    end
+    return FrameContainer:new{
+        padding = 0, margin = 0, bordersize = 0,
+        background = Blitbuffer.COLOR_GRAY_E, radius = Draw.coverRadius(width, height),
+        CenterContainer:new{ dimen = dimen, fallback },
+    }
 end
 
 local covers = { kept = 3 }
 
--- Portada con marco fino (inicio y detalles). Sin archivo o si no se puede leer: "Sin portada".
+-- Portada de inicio y detalles. Sin imagen: el título (o "Sin portada").
 function Draw.cover(path, width, height, fallback)
-    local border = Size.border.thin
-    local inner = Geom:new{ w = width - 2 * border, h = height - 2 * border }
-    local content
-    if Settings.covers_on and path and lfs.attributes(path, "mode") == "file" then
-        local ok, err = pcall(function()
-            content = ImageWidget:new{
-                image = Draw.coverImage(path, inner.w, inner.h, covers),
-                image_disposable = false, -- se queda en la caché de arriba
-            }
-            content:getSize()
-        end)
-        if not ok then
-            content = nil
-            logger.warn("LNReader: no se pudo mostrar la portada", err)
-        end
-    end
-    content = content or TextBoxWidget:new{
+    return Draw.coverBox(path, width, height, covers, TextBoxWidget:new{
         text = fallback or _("Sin portada"),
         face = Font:getFace("smallinfofont"),
-        width = inner.w - 2 * Size.padding.small,
+        width = width - 2 * Size.padding.default,
         alignment = "center",
-    }
-    return FrameContainer:new{
-        padding = 0, margin = 0, bordersize = border,
-        CenterContainer:new{ dimen = inner, content },
-    }
+        bgcolor = Blitbuffer.COLOR_GRAY_E, -- mismo gris que el recuadro
+    })
 end
 
 return Draw

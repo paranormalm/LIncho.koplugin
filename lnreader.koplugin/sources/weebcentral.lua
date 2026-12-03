@@ -124,7 +124,7 @@ local function chapterList(html)
         local path = sitePath(block:match('href="([^"]*/chapters/[%w]+)"'))
         if path:match("^/chapters/") then
             local name = clean(block:match('<span class="grow[^"]*">%s*<span[^>]*>(.-)</span>'))
-            chapters[#chapters + 1] = { name = name, path = path }
+            chapters[#chapters + 1] = { name = name, path = path, date = block:match('<time[^>]-datetime="([^"]+)"') }
         end
     end
     -- the site lists the newest first

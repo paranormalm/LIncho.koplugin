@@ -11,7 +11,8 @@ Contrato de una fuente. Cada módulo de sources/ devuelve una tabla así:
   popularNovels(page)      -> { {name, path, cover?}, ... }
   searchNovels(term, page) -> { {name, path, cover?}, ... }
   parseNovel(path)         -> { id?, path?, name?, author?, status?, summary?, cover?,
-                                genres? (string o lista), chapters? = { {name?, path, volume?, group?, number?}, ... } }
+                                genres? (string o lista), chapters? = { {name?, path, volume?, group?, number?, date?}, ... } }
+                              date: opcional, fecha de subida (texto o número; ver lnr/data/dates).
                               group/number: opcionales (manga); grupo de traducción y número,
                               para el filtro de grupos (lnr/data/groups).
                               volume: texto opcional; capítulos seguidos con el mismo volume
@@ -62,6 +63,7 @@ normaliza todo: los campos de texto siempre son strings y las listas siempre tab
 local Health = require("lnr/data/health")
 local Sites = require("lnr/data/sites")
 local Text = require("lnr/data/text")
+local Dates = require("lnr/data/dates")
 
 local str, list = Text.str, Text.list
 
@@ -108,6 +110,7 @@ local function chapterItems(result, chapterId)
                 volume = str(ch.volume) ~= "" and str(ch.volume) or nil,
                 group = str(ch.group) ~= "" and str(ch.group) or nil, -- translation group (manga)
                 number = tonumber(ch.number), -- chapter number, for one-per-number (lnr/data/groups)
+                date = Dates.parse(ch.date), -- upload date, seconds (lnr/data/dates)
             }
         end
     end

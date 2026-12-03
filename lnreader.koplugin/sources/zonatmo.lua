@@ -127,6 +127,7 @@ local function collect(data, slug, all, seen)
             seen[id] = true
             local group = type(ch.group) == "table" and text(ch.group.name) or ""
             all[#all + 1] = { n = tonumber(ch.chapter_number) or -1, id = id, name = chapterName(ch), group = group,
+                date = text(ch.release_date),
                 path = "/manga/" .. slug .. "/" .. cslug .. "#" .. id }
         end
     end
@@ -139,7 +140,7 @@ local function finish(all)
         return a.id < b.id
     end)
     for i, ch in ipairs(all) do
-        all[i] = { name = ch.name, path = ch.path, group = ch.group, number = ch.n >= 0 and ch.n or nil }
+        all[i] = { name = ch.name, path = ch.path, group = ch.group, number = ch.n >= 0 and ch.n or nil, date = ch.date }
     end
     return all
 end

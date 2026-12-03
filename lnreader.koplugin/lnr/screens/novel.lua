@@ -6,6 +6,7 @@ local _ = require("gettext")
 
 local Chapters = require("lnr/screens/chapters")
 local Details = require("lnr/screens/details")
+local Dates = require("lnr/data/dates")
 local Download = require("lnr/actions/download")
 local Groups = require("lnr/data/groups")
 local Library = require("lnr/data/library")
@@ -385,7 +386,7 @@ local function chapterData(ctx)
             name = ch.name,
             read = ch.read and true or false,
             opened = ch.opened ~= nil,
-            ago = i == last and Progress.ago(ch.opened) or nil,
+            date = Dates.show(ch.date),
             downloaded = has and has(ch) or false,
             volume = ch.volume,
         }

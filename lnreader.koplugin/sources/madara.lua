@@ -216,7 +216,11 @@ function Madara.new(opts)
                 locked = locked + 1
             elseif p and p:sub(1, #mpath) == mpath and #p > #mpath and not seen[p] then
                 seen[p] = true
-                list[#list + 1] = { name = clean(name), path = p }
+                -- upload date: plain text, or a "new" tag whose title says "hace 3 horas"
+                local raw = li:match('chapter%-release%-date[^>]*>(.-)</span>')
+                local date = raw and clean(raw)
+                if date == "" then date = raw:match('title="([^"]*)"') end
+                list[#list + 1] = { name = clean(name), path = p, date = date }
             end
         end
         local out = {}

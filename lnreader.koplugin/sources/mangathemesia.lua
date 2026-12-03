@@ -191,7 +191,7 @@ function Themesia.new(opts)
                 seen[p] = true
                 local name = clean(li:match('class="chapternum">(.-)</span>') or li:match('class="lch">(.-)</div>') or "")
                 if name == "" then name = clean((li:gsub('<span class="chapterdate">.-</span>', ""))) end
-                list[#list + 1] = { name = name, path = p }
+                list[#list + 1] = { name = name, path = p, date = clean(li:match('class="chapterdate">(.-)</span>') or "") }
             end
         end
         local out = {}

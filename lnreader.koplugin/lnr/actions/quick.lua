@@ -30,6 +30,7 @@ function Quick.append(meta, new)
     for _i, ch in ipairs(new) do
         meta.chapters[#meta.chapters + 1] = {
             name = ch.name, path = ch.path, id = ch.id, volume = ch.volume, group = ch.group, number = ch.number,
+            date = ch.date,
         }
     end
     return #new

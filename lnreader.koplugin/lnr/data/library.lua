@@ -453,6 +453,7 @@ function Library.apply(entry, meta, novel)
         local merged = before and copy(before) or {}
         merged.name, merged.path, merged.id, merged.volume = ch.name, ch.path, ch.id, ch.volume
         merged.group, merged.number = ch.group, ch.number
+        merged.date = ch.date or merged.date -- upload date; a list without dates keeps the old one
         result[#result + 1] = merged
         present[key(ch)] = true
         if not before then

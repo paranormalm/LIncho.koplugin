@@ -111,12 +111,13 @@ local function make(cfg)
                     if #scans == 0 then scans = { {} } end
                     for _, s in ipairs(scans) do
                         local scan = type(s) == "table" and text(s.slug) or ""
-                        out[#out + 1] = { name = name, number = n, volume = vol,
+                        out[#out + 1] = { name = name, number = n, volume = vol, date = text(c.created_at),
                             group = type(s) == "table" and text(s.name) ~= "" and text(s.name) or nil,
                             path = cfg.folder .. slug .. "/" .. num .. (scan ~= "" and ("?scan=" .. scan) or "") }
                     end
                 else
-                    out[#out + 1] = { name = name, volume = vol, path = cfg.folder .. slug .. "/" .. num }
+                    out[#out + 1] = { name = name, volume = vol, date = text(c.created_at),
+                        path = cfg.folder .. slug .. "/" .. num }
                 end
             end
         end

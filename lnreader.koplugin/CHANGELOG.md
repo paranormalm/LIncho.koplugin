@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.88.0
+- Chapter list is cleaner: each row shows the chapter name and, below it, the upload date
+  ("hoy", "ayer", "hace 5 días", "24 nov", "3 oct 2025"). The "SIN LEER / LEÍDO / Descargado"
+  words are gone: the number box and the circle already show them.
+- Upload dates come from MangaDex, Madara sites, MangaThemesia sites, Weeb Central, InManga,
+  ZonaTMO, ManhwaWeb and Chikari. Books you already have get dates at their next update.
+- Covers look like ZenOS: every cover fills its box (the extra edge is trimmed, no white bars),
+  with rounded corners and no black frame. With no image: a light gray rounded box.
+- Removed "Marcar leídos al cerrar el libro": chapters are always marked read from where you
+  stop. Turning it off stopped "eliminar leídos", delete-after-reading and the manga limit.
+- Removed "Ver registro" (use "Enviar registro" or "Ver resumen").
+- "Carpeta de la biblioteca" is safer: it refuses the plugin folder and, before switching, warns
+  that your books stay in the old folder and shows how many are in each.
+
 ## 0.86.0
 - A chapter you mark as read by hand stays read when you close the book, even if it is after
   where you stopped reading (before, closing the book unmarked it). Marking it unread by hand

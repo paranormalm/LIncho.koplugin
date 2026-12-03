@@ -55,7 +55,7 @@ end
 local Chapters = InputContainer:extend{
     plugin = nil,
     title = "",
-    -- devuelve { rows = { {name, read, opened, ago?, downloaded, volume?} }, saved = bool, current = índice? }
+    -- devuelve { rows = { {name, read, opened, date?, downloaded, volume?} }, saved = bool, current = índice? }
     data = nil,
     actions = nil, -- { open(i), hold(i), volume(first, last, name)?, update(), range(), mark(), delete(), groups()? }
     close_callback = nil, -- volver (flecha atrás)
@@ -196,19 +196,10 @@ function Chapters:row(u, inner, height, index, row, indent)
     local side = math.min(u(25), body - u(4))
     local circle_side = math.min(u(26), body - u(4))
     local words_width = width - side - u(10) - circle_side - u(8)
-    local label = row.read and _("LEÍDO") or row.opened and _("ABIERTO") or _("SIN LEER")
-    local state = text(u, label, BOLD, 8)
-    local where = row.downloaded and _("Descargado") or _("En línea")
-    if row.ago then where = row.ago .. " · " .. where end
-    local words = VerticalGroup:new{
-        align = "left",
-        text(u, row.name, BOLD, 11, { max_width = words_width }),
-        HorizontalGroup:new{
-            state,
-            text(u, " · " .. where, SERIF, 8.5,
-                { max_width = words_width - state:getSize().w }),
-        },
-    }
+    -- state and downloaded already show in the number box and the circle: line 2 is the upload date
+    local lines = { align = "left", text(u, row.name, BOLD, 11, { max_width = words_width }) }
+    if row.date then lines[2] = text(u, row.date, SERIF, 8.5, { max_width = words_width }) end
+    local words = VerticalGroup:new(lines)
     local circle = box(circle_side, circle_side,
         Icons.new(row.downloaded and "check" or "download", math.floor(circle_side * 0.55)),
         { border = u(1), radius = math.floor(circle_side / 2) })

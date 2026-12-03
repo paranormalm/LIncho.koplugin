@@ -97,7 +97,8 @@ function ManhwaWeb.parseNovel(path)
                 local key = link:gsub("[?#].*$", ""):match("([^/]+)$") or ""
                 if key:sub(1, #old + 1) == old .. "-" then key = real .. key:sub(#old + 1) end
                 if key:sub(1, #real + 1) == real .. "-" then
-                    all[#all + 1] = { n = n, key = key, group = table.concat(names(v.joint, {}, {}), ", ") }
+                    all[#all + 1] = { n = n, key = key, group = table.concat(names(v.joint, {}, {}), ", "),
+                        date = tonumber(v.create) }
                 end
             end
         end
@@ -109,7 +110,7 @@ function ManhwaWeb.parseNovel(path)
     local chapters = {}
     for i, ch in ipairs(all) do
         chapters[i] = { name = "Capítulo " .. numText(ch.n), path = "/leer/" .. ch.key, number = ch.n,
-            group = ch.group ~= "" and ch.group or nil }
+            group = ch.group ~= "" and ch.group or nil, date = ch.date }
     end
     if #chapters == 0 then return nil, "Este título aún no tiene capítulos en ManhwaWeb.", true end
     local people, seen = {}, {}

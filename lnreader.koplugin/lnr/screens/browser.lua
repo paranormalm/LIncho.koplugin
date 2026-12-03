@@ -8,7 +8,6 @@ local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
-local ImageWidget = require("ui/widget/imagewidget")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
@@ -18,7 +17,6 @@ local Trapper = require("ui/trapper")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local Blitbuffer = require("ffi/blitbuffer")
-local logger = require("logger")
 local md5 = require("ffi/sha2").md5
 local _ = require("gettext")
 
@@ -40,24 +38,8 @@ local covers = { kept = 20 }
 
 -- Portada con marco fino; si no hay o no se puede leer, un recuadro con el icono de libros.
 local function coverBox(u, path, width, height)
-    local border = u(1)
-    local inner_w, inner_h = width - 2 * border, height - 2 * border
-    local content
-    if path and Settings.covers_on then
-        local ok, err = pcall(function()
-            content = ImageWidget:new{ image = Draw.coverImage(path, inner_w, inner_h, covers), image_disposable = false }
-            content:getSize()
-        end)
-        if not ok then
-            content = nil
-            logger.warn("LNReader: portada ilegible", path, err)
-        end
-    end
-    content = content or Icons.new("library", math.min(u(24), math.floor(inner_w / 2)), false, true)
-    return FrameContainer:new{
-        padding = 0, margin = 0, bordersize = border, color = BLACK, background = WHITE,
-        CenterContainer:new{ dimen = Geom:new{ w = inner_w, h = inner_h }, content },
-    }
+    local icon = Icons.new("library", math.min(u(24), math.floor(width / 2)), false, false, true) -- sin dim: aclara un cuadro blanco
+    return Draw.coverBox(path, width, height, covers, icon)
 end
 
 local function coverCacheDir()

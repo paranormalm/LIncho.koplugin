@@ -19,16 +19,33 @@ local sources = require("sources/init")
 
 local Menu = {}
 
+-- Changing the folder never moves books: the old ones (and their progress) stay where they were.
+-- So: refuse the plugin folder (wiped by updates), and confirm with both counts before switching.
 function Menu.askLibraryDir(plugin)
-    UI.ask(plugin, _("Carpeta de la biblioteca (ruta completa)"), Settings.libraryDir(plugin), function(dir)
+    local current = Settings.libraryDir(plugin)
+    UI.ask(plugin, _("Carpeta de la biblioteca (ruta completa)"), current, function(dir)
         dir = dir:gsub("/+$", "")
-        if dir:sub(1, 1) == "/" then util.makePath(dir) end
-        if dir:sub(1, 1) ~= "/" or lfs.attributes(dir, "mode") ~= "directory" then
+        if dir == current then return end
+        local inside = plugin.path and (dir .. "/"):sub(1, #plugin.path + 1) == plugin.path .. "/"
+        if dir:sub(1, 1) ~= "/" or inside then
             return UI.notify(plugin, _("No se pudo usar esa carpeta"))
         end
-        plugin.settings:saveSetting("library_dir", dir)
-        plugin.settings:flush()
-        UI.notify(plugin, _("Las novelas ya guardadas no se mueven solas."))
+        util.makePath(dir)
+        if lfs.attributes(dir, "mode") ~= "directory" then
+            return UI.notify(plugin, _("No se pudo usar esa carpeta"))
+        end
+        local old_n, new_n = #Library.shelf(current), #Library.shelf(dir)
+        local function apply()
+            plugin.settings:saveSetting("library_dir", dir)
+            plugin.settings:flush()
+            plugin:libraryChanged()
+        end
+        if old_n == 0 then return apply() end
+        UIManager:show(require("ui/widget/confirmbox"):new{
+            text = string.format(_("Tus %d novelas y mangas NO se mueven: se quedan en la carpeta vieja, con su progreso, y dejarás de verlos hasta que vuelvas a ella.\n\nEn la carpeta nueva hay %d.\n\n¿Cambiar de carpeta?"), old_n, new_n),
+            ok_text = _("Cambiar"), cancel_text = _("Cancelar"),
+            ok_callback = apply,
+        })
     end)
 end
 
@@ -280,8 +297,6 @@ local function readingItems(plugin)
         choice(plugin, _("Al terminar un libro"), "after_read", Settings.AFTER_READ, Settings.afterRead,
             function(v) return AFTER_SHORT[v] or "" end, nil,
             function() plugin.settings:saveSetting("pending_finished", {}) end),
-        toggle(plugin, _("Marcar leídos al cerrar el libro"), "mark_read", Settings.marksRead,
-            _("Al cerrar un libro, los capítulos antes del que estás leyendo cuentan como leídos. Siguen en el libro hasta que lo borres.")),
         toggle(plugin, _("Al cerrar, volver a LectorIncho"), "return_to_app", Settings.returnsToApp,
             _("Al cerrar un libro abierto desde LectorIncho, vuelves a la pantalla de la que venías (Inicio, Info o Capítulos) en vez del explorador de archivos. Los libros abiertos desde el explorador no cambian.")),
         toggle(plugin, _("Ocultar del historial de KOReader"), "hide_history", Settings.hidesHistory, nil,
@@ -373,13 +388,6 @@ local function timingItems(plugin)
         { text = _("Ver resumen"), keep_menu_open = true, callback = function()
             UIManager:show(require("ui/widget/textviewer"):new{
                 title = _("Resumen de tiempos y memoria"), text = Timing.report(),
-            })
-        end },
-        { text = _("Ver registro"), keep_menu_open = true, callback = function()
-            local text = Timing.recent(300)
-            if not text or text == "" then return UI.notify(plugin, _("El registro está vacío.")) end
-            UIManager:show(require("ui/widget/textviewer"):new{
-                title = _("Registro de tiempos (lo último arriba)"), text = text,
             })
         end },
         { text = _("Borrar registro"), keep_menu_open = true, callback = function()
