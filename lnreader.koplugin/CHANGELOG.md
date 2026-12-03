@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.89.0
+- Upload dates now also come from ZonaTMO.org, LectorTMO and LeerCapitulo.
+  Books you already have get dates at their next update.
+
 ## 0.88.0
 - Chapter list is cleaner: each row shows the chapter name and, below it, the upload date
   ("hoy", "ayer", "hace 5 días", "24 nov", "3 oct 2025"). The "SIN LEER / LEÍDO / Descargado"

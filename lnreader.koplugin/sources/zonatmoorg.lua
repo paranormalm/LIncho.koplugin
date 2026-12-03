@@ -152,14 +152,15 @@ function ZonaTMOOrg.parseNovel(path)
             local cpath = sitePath(href)
             if not seenc[cpath] then
                 seenc[cpath] = true
-                ups[#ups + 1] = { path = cpath, group = clean(rest:match('/groups/[^"]*"[^>]*>(.-)</a>') or "") }
+                ups[#ups + 1] = { path = cpath, group = clean(rest:match('/groups/[^"]*"[^>]*>(.-)</a>') or ""),
+                    date = rest:match('fa%-calendar.-(%d%d?/%d%d?/%d%d%d%d)') }
             end
             at = after
         end
         for _, u in ipairs(ups) do
             local name = "Capítulo " .. clean(num)
             if #ups > 1 and u.group ~= "" then name = name .. " (" .. u.group .. ")" end
-            rows[#rows + 1] = { name = name, path = u.path, group = u.group, number = tonumber(clean(num)) }
+            rows[#rows + 1] = { name = name, path = u.path, group = u.group, number = tonumber(clean(num)), date = u.date }
         end
         from = nxt
     end

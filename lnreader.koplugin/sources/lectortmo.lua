@@ -148,7 +148,8 @@ function LectorTMO.parseNovel(path)
         if cpath:match("^/manga%-chapter/[^/]+") and not seen[cpath] then
             seen[cpath] = true
             local n = clean(inner:match('<span class="font%-bold[^"]*">(.-)</span>'))
-            chapters[#chapters + 1] = { name = n ~= "" and n or clean(inner), path = cpath }
+            chapters[#chapters + 1] = { name = n ~= "" and n or clean(inner), path = cpath,
+                date = inner:match('>%s*(%d%d?/%d%d?/%d%d%d%d)%s*<') }
         end
     end
     return {

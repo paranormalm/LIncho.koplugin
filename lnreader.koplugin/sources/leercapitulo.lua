@@ -147,7 +147,8 @@ function LeerCapitulo.parseNovel(path)
         if cpath:match("^/leer/") and not seen[cpath] then
             seen[cpath] = true
             local n = inner:match('class="n"[^>]*>(.-)</span>')
-            rows[#rows + 1] = { name = n and chapterName(n) or chapterName(inner), path = cpath }
+            rows[#rows + 1] = { name = n and chapterName(n) or chapterName(inner), path = cpath,
+                date = inner:match('class="d"[^>]*>%s*(.-)%s*</span>') }
         end
     end
     for i = #rows, 1, -1 do chapters[#chapters + 1] = rows[i] end
