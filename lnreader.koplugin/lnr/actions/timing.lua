@@ -1,6 +1,8 @@
--- Timing log (setting `timing_log`, off by default): how long the slow steps take on the device.
--- Wraps module functions once at start-up; when off, each wrapper only checks the flag.
--- Lines go to <koreader data>/lnreader-timing.log (outside the library, so storage scans ignore it).
+-- Timing log (setting `timing_log`, off by default): how long each step takes on the device and how much RAM.
+-- Off from start-up: nothing is wrapped. Turned on: every function of lnr/actions, data and screens is wrapped
+-- once (count, time, Lua memory); named steps and slow calls write a line with RAM; a RAM sample every 60 s;
+-- page turns; plugin warnings. Lines are buffered and written every few seconds (Kindle flash is slow).
+-- Files in <koreader data>: lnreader-timing.log (+ .old), lnreader-timing.stats (JSON, survives restarts).
 local DataStorage = require("datastorage")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -12,15 +14,71 @@ local unpack = table.unpack or unpack -- LuaJIT (5.1) has no table.pack/unpack
 local function pack(...) return { n = select("#", ...), ... } end
 
 Timing.PATH = DataStorage:getDataDir() .. "/lnreader-timing.log"
-local MAX_BYTES = 256 * 1024 -- then the old log becomes .old and a new one starts
+Timing.STATS = DataStorage:getDataDir() .. "/lnreader-timing.stats"
+Timing.UPLOAD_BYTES = 140 * 1024 -- bpa.st refuses ~250 KB (its limit counts the highlighted page)
+local MAX_BYTES = 512 * 1024 -- then the old log becomes .old and a new one starts
 local STALE_S = 600 -- a "next chapter" start older than this is dropped (cancelled or failed)
+local SLOW_MS = 300 -- any wrapped call this slow gets its own line
+local SLOW_PAGE_MS = 1000
+local HOT = 20000 -- after this many calls a function is only counted, not timed (keeps the Kindle fluid)
+local FLUSH_S = 5
+local SAMPLE_S = 60
 
 local plugin_ref -- set by install
 local header_done = false
 local pending = {} -- open: { t, what }, next: { t }
+local buffer = {}
+local flush_scheduled = false
+local stats -- name -> { n, ms, max, mem } ; mem = largest Lua growth in KB
+local peak = { rss = 0, at = "" }
+local pages = { n = 0, ms = 0, max = 0 }
+local stats_dirty = false
+local started = false
+local sampling = false
+local in_log = false
+
+local main_pid
+local function pid()
+    local ok, ffi = pcall(require, "ffi")
+    if not ok then return nil end
+    pcall(ffi.cdef, "int getpid(void);")
+    local pok, p = pcall(function() return ffi.C.getpid() end)
+    return pok and tonumber(p) or nil
+end
+main_pid = pid()
 
 function Timing.enabled()
     return plugin_ref ~= nil and plugin_ref.settings:readSetting("timing_log") == true
+end
+
+-- RAM in MB: rss = all of KOReader (book, images, Lua), lua = Lua heap only, free / total = whole Kindle.
+function Timing.mem()
+    local m = { lua = collectgarbage("count") / 1024 }
+    local f = io.open("/proc/self/statm", "r")
+    if f then
+        local s = f:read("*l") or ""
+        f:close()
+        local res = tonumber(s:match("^%d+%s+(%d+)"))
+        if res then m.rss = res * 4096 / 1048576 end
+    end
+    f = io.open("/proc/meminfo", "r")
+    if f then
+        local info = f:read("*a") or ""
+        f:close()
+        local free = tonumber(info:match("MemAvailable:%s*(%d+)"))
+        local total = tonumber(info:match("MemTotal:%s*(%d+)"))
+        if free then m.free = free / 1024 end
+        if total then m.total = total / 1024 end
+    end
+    return m
+end
+
+local function memText(m)
+    local parts = {}
+    if m.rss then parts[#parts + 1] = string.format("KO %.0f MB", m.rss) end
+    parts[#parts + 1] = string.format("Lua %.1f", m.lua)
+    if m.free then parts[#parts + 1] = string.format("libre %.0f", m.free) end
+    return table.concat(parts, ", ")
 end
 
 local function header()
@@ -29,38 +87,108 @@ local function header()
     if ok and v then parts[#parts + 1] = "KOReader " .. v end
     local dok, model = pcall(function() return require("device").model end)
     if dok and model then parts[#parts + 1] = tostring(model) end
-    local f = io.open("/proc/meminfo", "r")
-    if f then
-        local info = f:read("*a") or ""
-        f:close()
-        local kb = info:match("MemAvailable:%s*(%d+)")
-        if kb then parts[#parts + 1] = string.format("RAM libre %d MB", math.floor(tonumber(kb) / 1024)) end
-    end
+    local m = Timing.mem()
+    if m.free then parts[#parts + 1] = string.format("RAM libre %d MB de %d", math.floor(m.free), math.floor(m.total or 0)) end
     return table.concat(parts, ", ")
 end
 
--- Appends one line: date, step, seconds, optional detail.
-function Timing.write(step, ms, detail)
+local function inChild()
+    return main_pid ~= nil and pid() ~= main_pid
+end
+
+-- Writes the buffered lines. A subprocess (fork) never writes: it holds a copy of the parent's buffer.
+function Timing.flush()
+    flush_scheduled = false
+    if #buffer == 0 or inChild() then return end
+    local lines = buffer
+    buffer = {}
     local ok, err = pcall(function()
-        local size = require("libs/libkoreader-lfs").attributes(Timing.PATH, "size")
+        local size = tonumber((require("libs/libkoreader-lfs").attributes(Timing.PATH, "size")))
         if size and size > MAX_BYTES then
             os.remove(Timing.PATH .. ".old")
             os.rename(Timing.PATH, Timing.PATH .. ".old")
         end
         local f = io.open(Timing.PATH, "a")
         if not f then return end
-        if not header_done then
-            header_done = true
-            f:write(header(), "\n")
-        end
-        f:write(string.format("%s  %-20s %6.2f s%s\n", os.date("%Y-%m-%d %H:%M:%S"), step, ms / 1000,
-            detail and detail ~= "" and ("  " .. detail) or ""))
+        f:write(table.concat(lines, "\n"), "\n")
         f:close()
     end)
-    if not ok then logger.warn("LNReader: timing log", err) end
+    if not ok and not in_log then
+        in_log = true
+        logger.warn("LNReader: timing log", err)
+        in_log = false
+    end
+end
+
+local function scheduleFlush()
+    if flush_scheduled then return end
+    if type(UIManager.scheduleIn) ~= "function" then return Timing.flush() end
+    flush_scheduled = true
+    UIManager:scheduleIn(FLUSH_S, Timing.flush)
+end
+
+-- Appends one line: date, step, seconds, optional detail, RAM.
+function Timing.write(step, ms, detail)
+    local ok, err = pcall(function()
+        if not header_done then
+            header_done = true
+            buffer[#buffer + 1] = header()
+        end
+        local m = Timing.mem()
+        if m.rss and m.rss > peak.rss then peak.rss, peak.at = m.rss, step end
+        buffer[#buffer + 1] = string.format("%s  %-20s %6.2f s%s  | %s", os.date("%Y-%m-%d %H:%M:%S"), step, ms / 1000,
+            detail and detail ~= "" and ("  " .. detail) or "", memText(m))
+    end)
+    if not ok and not in_log then
+        in_log = true
+        logger.warn("LNReader: timing log", err)
+        in_log = false
+    end
+    scheduleFlush()
 end
 
 local function since_ms(t) return time.to_ms(time.since(t)) end
+
+-- Stats ----------------------------------------------------------------------
+
+local function loadStats()
+    if stats then return end
+    stats = {}
+    local f = io.open(Timing.STATS, "r")
+    if not f then return end
+    local data = f:read("*a")
+    f:close()
+    local ok, saved = pcall(function() return require("json").decode(data) end)
+    if ok and type(saved) == "table" then
+        if type(saved.stats) == "table" then stats = saved.stats end
+        if type(saved.pages) == "table" then pages = saved.pages end
+        if type(saved.peak) == "table" and tonumber(saved.peak.rss) then peak = saved.peak end
+    end
+end
+
+function Timing.saveStats()
+    if not stats_dirty or inChild() or not stats then return end
+    stats_dirty = false
+    pcall(function()
+        local data = require("json").encode({ stats = stats, pages = pages, peak = peak })
+        local f = io.open(Timing.STATS .. ".tmp", "w")
+        if not f then return end
+        f:write(data)
+        f:close()
+        os.rename(Timing.STATS .. ".tmp", Timing.STATS)
+    end)
+end
+
+local function record(name, ms, grow)
+    local st = stats[name]
+    if not st then st = { n = 0, ms = 0, max = 0, mem = 0 }; stats[name] = st end
+    st.n = st.n + 1
+    st.ms = st.ms + ms
+    if ms > st.max then st.max = ms end
+    if grow and grow > st.mem then st.mem = grow end
+    stats_dirty = true
+    return st
+end
 
 -- One downloaded chapter. t = time.now() before its subprocess; r = the subprocess result, whose
 -- `net` (chapter request(s)), `extra` (pictures or manga pages) and `wait` (site pause) are seconds.
@@ -90,30 +218,136 @@ local function base(path)
     return path and tostring(path):match("([^/]+)$") or ""
 end
 
--- Wraps mod[name]: times each call (nested calls of the same function count once).
-local function wrap(mod, name, step, opts)
+-- Page turns (main.lua PageUpdate / PosUpdate): from the event to the page on screen.
+local turning = false
+function Timing.pageTurn()
+    if turning or not Timing.enabled() then return end
+    turning = true
+    local t = time.now()
+    UIManager:tickAfterNext(function()
+        turning = false
+        local ms = since_ms(t)
+        pages.n = pages.n + 1
+        pages.ms = pages.ms + ms
+        if ms > pages.max then pages.max = ms end
+        stats_dirty = true
+        if ms >= SLOW_PAGE_MS then Timing.write("pasar página", ms) end
+    end)
+end
+
+-- Wrapping ---------------------------------------------------------------------
+
+local wrapped = setmetatable({}, { __mode = "k" }) -- module table -> { name = true }
+
+-- Wraps mod[name]: stats for every call; `step` = always write a line (named step), else only slow calls.
+-- Nested calls of a named step count once.
+local function wrap(mod, modname, name, step, opts)
     local orig = mod[name]
     if type(orig) ~= "function" then return end
+    wrapped[mod] = wrapped[mod] or {}
+    if wrapped[mod][name] then return end
+    wrapped[mod][name] = true
+    local key = modname .. "." .. name
     local depth = 0
     mod[name] = function(...)
-        if depth > 0 or not Timing.enabled() then return orig(...) end
+        if not Timing.enabled() or not stats then return orig(...) end
+        local st = stats[key]
+        if st and st.n >= HOT then st.n = st.n + 1; return orig(...) end
+        if step and depth > 0 then return orig(...) end
         local t = time.now()
+        local before = collectgarbage("count")
         depth = depth + 1
         local res = pack(pcall(orig, ...))
         depth = depth - 1
         if not res[1] then error(res[2], 0) end
-        local okd, detail = true, nil
-        if opts and opts.detail then okd, detail = pcall(opts.detail, ...) end
-        if not okd then detail = nil end
-        if opts and opts.paint then afterPaint(step, t, detail) else Timing.write(step, since_ms(t), detail) end
+        local ms = since_ms(t)
+        record(key, ms, collectgarbage("count") - before)
+        if step then
+            local okd, detail = true, nil
+            if opts and opts.detail then okd, detail = pcall(opts.detail, ...) end
+            if not okd then detail = nil end
+            if opts and opts.paint then afterPaint(step, t, detail) else Timing.write(step, ms, detail) end
+        elseif ms >= SLOW_MS then
+            Timing.write(key, ms, "lento")
+        end
         return unpack(res, 2, res.n)
     end
 end
 
-function Timing.install(plugin)
-    plugin_ref = plugin
-    if Timing.installed then return end
-    Timing.installed = true
+local function lnrDir()
+    local src = debug.getinfo(1, "S").source or ""
+    return src:match("^@(.-lnr/)actions/timing%.lua$")
+end
+
+-- Every function of every lnr/actions, data and screens module (loaded now if needed).
+local function wrapAll()
+    local dir = lnrDir()
+    local lfs = require("libs/libkoreader-lfs")
+    for _i, sub in ipairs{ "actions", "data", "screens" } do
+        local ok, iter, state = pcall(lfs.dir, dir and (dir .. sub) or "")
+        if ok and iter then
+            for file in iter, state do
+                local name = file:match("^(.+)%.lua$")
+                local modname = name and ("lnr/" .. sub .. "/" .. name)
+                if modname and modname ~= "lnr/actions/timing" then
+                    local rok, mod = pcall(require, modname)
+                    if rok and type(mod) == "table" then
+                        local short = sub .. "/" .. name
+                        local names = {}
+                        for k, v in pairs(mod) do
+                            if type(k) == "string" and type(v) == "function" and k:sub(1, 2) ~= "__" then
+                                names[#names + 1] = k
+                            end
+                        end
+                        for _j, k in ipairs(names) do wrap(mod, short, k) end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Plugin warnings and errors also go to the log (written at once: the next thing may be a crash).
+local function hookLogger()
+    for _i, level in ipairs{ "warn", "err" } do
+        local orig = logger[level]
+        if type(orig) == "function" then
+            logger[level] = function(...)
+                orig(...)
+                if in_log or not Timing.enabled() then return end
+                local parts = {}
+                for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+                local text = table.concat(parts, " ")
+                if text:find("LNReader", 1, true) and not text:find("timing log", 1, true) then
+                    in_log = true
+                    Timing.write(level == "err" and "ERROR" or "aviso", 0, text:sub(1, 400))
+                    Timing.flush()
+                    in_log = false
+                end
+            end
+        end
+    end
+end
+
+local function sample()
+    if not Timing.enabled() then sampling = false; return end
+    local reader = plugin_ref and plugin_ref.ui and plugin_ref.ui.document and plugin_ref.ui.document.file
+    Timing.write("ram", 0, reader and ("leyendo " .. base(reader)) or nil)
+    Timing.saveStats()
+    UIManager:scheduleIn(SAMPLE_S, sample)
+end
+
+-- Turns the measuring on (once per KOReader run): called by install when the setting is on,
+-- and by the menu switch.
+function Timing.start()
+    if not Timing.enabled() then return end
+    loadStats()
+    if not sampling and type(UIManager.scheduleIn) == "function" then
+        sampling = true
+        UIManager:scheduleIn(SAMPLE_S, sample)
+    end
+    if started then return end
+    started = true
     local ok, err = pcall(function()
         local Home = require("lnr/screens/home")
         local Shelf = require("lnr/screens/shelf")
@@ -123,20 +357,20 @@ function Timing.install(plugin)
         local NextChapter = require("lnr/actions/nextchapter")
         local UI = require("lnr/screens/common")
 
-        wrap(Home, "show", "pantalla inicio", { paint = true })
-        wrap(Shelf, "showLibrary", "pantalla biblioteca", { paint = true })
-        wrap(Novel, "showDetails", "pantalla detalles", { paint = true,
+        wrap(Home, "screens/home", "show", "pantalla inicio", { paint = true })
+        wrap(Shelf, "screens/shelf", "showLibrary", "pantalla biblioteca", { paint = true })
+        wrap(Novel, "screens/novel", "showDetails", "pantalla detalles", { paint = true,
             detail = function(_p, ctx) return ctx and ctx.meta and ctx.meta.title end })
-        wrap(Novel, "showChapters", "pantalla capítulos", { paint = true,
+        wrap(Novel, "screens/novel", "showChapters", "pantalla capítulos", { paint = true,
             detail = function(_p, ctx) return ctx and ctx.meta and ctx.meta.chapters
                 and (#ctx.meta.chapters .. " cap.") end })
-        wrap(Download, "build", "crear libro", {
+        wrap(Download, "actions/download", "build", "crear libro", {
             detail = function(_p, entry)
                 local m = entry and entry.meta
                 if not m then return nil end
                 return string.format("%s (%d cap.)", m.title or "?", #(m.in_book or {}))
             end })
-        wrap(Lifecycle, "onCloseDocument", "cerrar libro")
+        wrap(Lifecycle, "actions/lifecycle", "onCloseDocument", "cerrar libro")
 
         -- "Siguiente capítulo": from the action to the new chapter on screen (download included).
         local run = NextChapter.run
@@ -168,24 +402,139 @@ function Timing.install(plugin)
         end
     end)
     if not ok then logger.warn("LNReader: timing install", err) end
+    -- apart, so one module that fails to load does not stop the rest
+    ok, err = pcall(wrapAll)
+    if not ok then logger.warn("LNReader: timing install (all)", err) end
+    pcall(hookLogger)
+    Timing.write("medición activa", 0)
+end
+
+function Timing.install(plugin)
+    plugin_ref = plugin
+    if Timing.enabled() then Timing.start() end
+end
+
+-- Reading back -------------------------------------------------------------------
+
+local function readLines(path)
+    local lines = {}
+    local f = io.open(path, "r")
+    if not f then return lines end
+    for line in f:lines() do lines[#lines + 1] = line end
+    f:close()
+    return lines
 end
 
 -- Last lines, newest first, for the viewer in Ajustes.
 function Timing.recent(max)
-    local f = io.open(Timing.PATH, "r")
-    if not f then return nil end
-    local lines = {}
-    for line in f:lines() do lines[#lines + 1] = line end
-    f:close()
+    Timing.flush()
+    local lines = readLines(Timing.PATH)
+    if #lines == 0 then return nil end
     local out = {}
     for i = #lines, math.max(1, #lines - (max or 300) + 1), -1 do out[#out + 1] = lines[i] end
     return table.concat(out, "\n")
 end
 
+local function tail(path, bytes)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local size = f:seek("end")
+    f:seek("set", math.max(0, size - bytes))
+    local data = f:read("*a")
+    f:close()
+    if size > bytes then data = data:gsub("^[^\n]*\n", "") end
+    return data
+end
+
+local function top(by, n)
+    local list = {}
+    for name, st in pairs(stats or {}) do list[#list + 1] = { name = name, st = st } end
+    table.sort(list, function(a, b) return by(a.st) > by(b.st) end)
+    local out = {}
+    for i = 1, math.min(n, #list) do
+        local e = list[i]
+        local st = e.st
+        if by(st) <= 0 then break end
+        local timed = math.min(st.n, HOT)
+        out[#out + 1] = string.format("%-34s %7d  total %8.2f s  media %6.3f s  máx %6.2f s  +Lua %6.0f KB",
+            e.name, st.n, st.ms / 1000, timed > 0 and st.ms / 1000 / timed or 0, st.max / 1000, st.mem)
+    end
+    return table.concat(out, "\n")
+end
+
+-- Summary (and with `max_bytes`, the newest log lines that fit), for "Ver resumen" and the upload.
+function Timing.report(max_bytes)
+    Timing.flush()
+    loadStats()
+    local m = Timing.mem()
+    local out = {
+        "=== Registro LectorIncho ===",
+        header():gsub("^%-%-%- ", ""),
+        os.date("Enviado %Y-%m-%d %H:%M:%S"),
+        string.format("RAM ahora: %s, total %.0f MB. Pico de KOReader: %.0f MB (en \"%s\")",
+            memText(m), m.total or 0, peak.rss or 0, peak.at or ""),
+        pages.n > 0 and string.format("Páginas: %d pasadas, media %.2f s, máx %.2f s",
+            pages.n, pages.ms / 1000 / pages.n, pages.max / 1000) or "Páginas: sin datos",
+        "",
+        "-- Más lentas (una vez) --", top(function(st) return st.max end, 15), "",
+        "-- Más tiempo en total --", top(function(st) return st.ms end, 15), "",
+        "-- Más memoria Lua de golpe --", top(function(st) return st.mem end, 10), "",
+        "-- Más llamadas --", top(function(st) return st.n end, 10), "",
+    }
+    local crash = tail(DataStorage:getDataDir() .. "/crash.log", 6000)
+    if crash and crash ~= "" then
+        out[#out + 1] = "-- crash.log (final) --"
+        out[#out + 1] = crash
+        out[#out + 1] = ""
+    end
+    local text = table.concat(out, "\n")
+    if not max_bytes then return text end
+    -- the newest lines that fit, printed oldest first (.old before the current file)
+    local lines = readLines(Timing.PATH .. ".old")
+    for _i, l in ipairs(readLines(Timing.PATH)) do lines[#lines + 1] = l end
+    local room = max_bytes - #text - 100
+    local first = #lines + 1
+    while first > 1 and room - #lines[first - 1] - 1 > 0 do
+        first = first - 1
+        room = room - #lines[first] - 1
+    end
+    local log = {}
+    for i = first, #lines do log[#log + 1] = lines[i] end
+    return text .. "\n-- Registro (" .. #log .. " líneas, de antiguo a nuevo) --\n" .. table.concat(log, "\n") .. "\n"
+end
+
+-- Runs in a subprocess (network). Returns { url, raw, code, expires } or nil, error.
+function Timing.upload(text)
+    local Http = require("lnr/data/http")
+    local body = "raw=" .. Http.encode(text) .. "&lexer=text&expiry=1week"
+    local res, err = Http.post("https://bpa.st/curl", 64 * 1024, body,
+        { ["X-Requested-With"] = false, ["Content-Type"] = "application/x-www-form-urlencoded" })
+    local url = res and res:match("Paste URL:%s*(%S+)")
+    if url then
+        return { url = url, raw = res:match("Raw URL:%s*(%S+)") or url, code = url:match("([^/]+)$"),
+            expires = "1 semana" }
+    end
+    -- backup: paste.rs takes only small texts (about 30 KB)
+    local small = #text > 24000 and text:sub(1, 24000) .. "\n[recortado]\n" or text
+    local res2, err2 = Http.post("https://paste.rs/", 4096, small,
+        { ["X-Requested-With"] = false, ["Content-Type"] = "text/plain; charset=utf-8" })
+    local url2 = res2 and res2:match("(https://paste%.rs/%S+)")
+    if url2 then
+        return { url = url2, raw = url2, code = url2:match("([^/]+)$"), expires = "sin fecha", short = #text > 24000 }
+    end
+    return nil, "No se pudo enviar: " .. tostring(err or "bpa.st") .. " / " .. tostring(err2 or "paste.rs")
+end
+
 function Timing.clear()
+    buffer = {}
     os.remove(Timing.PATH)
     os.remove(Timing.PATH .. ".old")
+    os.remove(Timing.STATS)
     header_done = false
+    stats = started and {} or nil
+    pages = { n = 0, ms = 0, max = 0 }
+    peak = { rss = 0, at = "" }
+    stats_dirty = false
 end
 
 return Timing

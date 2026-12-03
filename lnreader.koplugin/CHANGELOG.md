@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.84.0
+- Registro de tiempos, much more complete (Configuración > App > Registro de tiempos):
+  when on, it measures every plugin function (calls, time, memory), RAM on every line
+  (KOReader, Lua, free), a RAM sample every minute, page turns, and plugin warnings.
+  Off from start-up it costs nothing.
+- New "Enviar registro": uploads a summary + the newest lines to bpa.st (expires in 1 week)
+  and shows a short code (and a QR) to pass on. "Ver resumen" shows the summary on the Kindle.
+
 ## 0.83.0
 - New switch Configuración > App > "Cargar portadas" (on by default). Off: lists and the home
   screen show the books icon (or the title) instead of covers, and list covers are not downloaded.

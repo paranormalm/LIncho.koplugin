@@ -15,6 +15,7 @@ local Menu = require("lnr/screens/menu")
 local Novel = require("lnr/screens/novel")
 local Shelf = require("lnr/screens/shelf")
 local UI = require("lnr/screens/common")
+local Timing = require("lnr/actions/timing")
 
 local MAX_BATCH = 100 -- capítulos por descarga
 
@@ -46,7 +47,7 @@ function LNReader:init()
     pcall(function() require("lnr/screens/icons").installShortcutIcon() end) -- never blocks start-up
     require("lnr/actions/nextchapter").hookEnd(self) -- manga: last page -> next chapter
     require("lnr/actions/nextchapter").hookStart(self) -- manga: back on page 1 -> previous chapter
-    pcall(function() require("lnr/actions/timing").install(self) end) -- timing log (off by default)
+    pcall(Timing.install, self) -- timing log (off by default)
     local current = self.ui.document and self.ui.document.file
     UIManager:nextTick(function()
         self:housekeeping(current)
@@ -119,11 +120,18 @@ function LNReader:onReaderReady()
     return Lifecycle.onReaderReady(self)
 end
 
+-- Timing log: page turns (does nothing when the log is off; never stops the event).
+function LNReader:onPageUpdate() Timing.pageTurn() end
+function LNReader:onPosUpdate() Timing.pageTurn() end
+function LNReader:onSuspend() Timing.flush(); Timing.saveStats() end
+function LNReader:onCloseWidget() Timing.flush(); Timing.saveStats() end
+
 function LNReader:onPreserveCurrentSession()
     return Lifecycle.onPreserveCurrentSession(self)
 end
 
 function LNReader:onCloseDocument()
+    Timing.flush(); Timing.saveStats()
     pcall(require("lnr/screens/goback").closed, self.ui.document and self.ui.document.file, self.reloading_document)
     return Lifecycle.onCloseDocument(self)
 end

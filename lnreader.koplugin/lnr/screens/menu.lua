@@ -371,7 +371,16 @@ local function timingItems(plugin)
     local Timing = require("lnr/actions/timing")
     return {
         toggle(plugin, _("Guardar tiempos"), "timing_log", function(p) return p.settings:readSetting("timing_log") == true end,
-            _("Apagado no cuesta nada. Archivo: koreader/lnreader-timing.log")),
+            _("Mide tiempos y memoria de todo el plugin. Encendido va un poco más lento; apagado no cuesta nada (al apagarlo, reinicia KOReader para quitarlo del todo). Archivo: koreader/lnreader-timing.log"),
+            function(on) if on then Timing.start() end end),
+        { text = _("Enviar registro"), keep_menu_open = true,
+            help_text = _("Sube el resumen y lo último del registro a bpa.st (caduca en 1 semana; quien tenga el enlace puede leerlo) y muestra un código para dárselo a Claude."),
+            callback = function() Menu.sendTimingLog(plugin) end },
+        { text = _("Ver resumen"), keep_menu_open = true, callback = function()
+            UIManager:show(require("ui/widget/textviewer"):new{
+                title = _("Resumen de tiempos y memoria"), text = Timing.report(),
+            })
+        end },
         { text = _("Ver registro"), keep_menu_open = true, callback = function()
             local text = Timing.recent(300)
             if not text or text == "" then return UI.notify(plugin, _("El registro está vacío.")) end
@@ -384,6 +393,36 @@ local function timingItems(plugin)
             UI.notify(plugin, _("Registro borrado."))
         end },
     }
+end
+
+-- Uploads the timing report (network in a subprocess) and shows the code to pass on.
+function Menu.sendTimingLog(plugin)
+    local Timing = require("lnr/actions/timing")
+    plugin:online(function()
+        local text = Timing.report(Timing.UPLOAD_BYTES)
+        local res, err, cancelled = plugin:fetch(_("Enviando registro…"), function() return Timing.upload(text) end)
+        if cancelled then return end
+        if not res then return UI.notify(plugin, err or _("No se pudo enviar el registro.")) end
+        local msg = string.format(_("Registro enviado.\n\nCódigo: %s\nDale este código a Claude.\n\n%s\nCaduca: %s"),
+            res.code or "?", res.url, res.expires or "?")
+        if res.short then msg = msg .. _("\n(Solo el principio: el sitio grande no respondió)") end
+        local dialog
+        dialog = require("ui/widget/buttondialog"):new{
+            title = msg,
+            buttons = { {
+                { text = _("Ver QR"), callback = function()
+                    UIManager:close(dialog)
+                    local ok, QR = pcall(require, "ui/widget/qrmessage")
+                    if not ok then return UI.notify(plugin, res.url) end
+                    local Screen = require("device").screen
+                    local side = math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 0.6)
+                    UIManager:show(QR:new{ text = res.url, width = side, height = side })
+                end },
+                { text = _("Cerrar"), callback = function() UIManager:close(dialog) end },
+            } },
+        }
+        UIManager:show(dialog)
+    end)
 end
 
 local function appItems(plugin)
@@ -413,7 +452,7 @@ local function appItems(plugin)
             end,
         },
         { text = _("Registro de tiempos"), sub_item_table = timingItems(plugin),
-            help_text = _("Para medir la fluidez: guarda cuánto tarda cada paso lento (abrir pantallas, crear y abrir el libro, siguiente capítulo, cerrar).") },
+            help_text = _("Para medir la fluidez: guarda cuánto tarda cada paso y cuánta memoria usa, y lo envía con un código.") },
         { text = _("Versión ") .. VERSION, enabled_func = function() return false end },
     }
 end

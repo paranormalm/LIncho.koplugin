@@ -142,7 +142,7 @@ function Http.post(url, max_bytes, body, headers_in)
     body = body or ""
     local h = { ["Content-Length"] = tostring(#body), ["X-Requested-With"] = "XMLHttpRequest" }
     if body ~= "" then h["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8" end
-    for k, v in pairs(headers_in or {}) do h[k] = v end
+    for k, v in pairs(headers_in or {}) do h[k] = v or nil end -- false removes a default header
     socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, Http.LIST_TOTAL)
     local sink = socketutil.table_sink(chunks)
     local code, headers, status = socket.skip(1, http.request{
@@ -160,7 +160,7 @@ function Http.post(url, max_bytes, body, headers_in)
     })
     socketutil:reset_timeout()
     if headers == nil then return nil, "Error de red: " .. tostring(status or code) end
-    if code ~= 200 then return nil, "HTTP " .. tostring(code) end
+    if code ~= 200 and code ~= 201 then return nil, "HTTP " .. tostring(code) end -- 201: paste.rs
     return table.concat(chunks)
 end
 
