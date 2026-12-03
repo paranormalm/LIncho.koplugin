@@ -73,6 +73,13 @@ local function withCookies(url, headers)
     return out
 end
 
+-- "HTTP 403", or "HTTP 403 Cloudflare" when Cloudflare answered with its browser check
+-- (sources compare "HTTP 404" exactly: only blocked answers get the extra word).
+local function httpError(code, headers)
+    local cf = type(headers) == "table" and tostring(headers["cf-mitigated"] or ""):lower() == "challenge"
+    return "HTTP " .. tostring(code) .. (cf and " Cloudflare" or "")
+end
+
 function Http.encode(s)
     return (s:gsub("[^%w%-_%.~]", function(c)
         return string.format("%%%02X", c:byte())
@@ -100,7 +107,7 @@ function Http.getJSON(url)
     end
     if code ~= 200 then
         logger.warn("LNReader: HTTP", code, url)
-        return nil, "El servidor respondió HTTP " .. tostring(code)
+        return nil, "El servidor respondió " .. httpError(code, headers)
     end
     local body = table.concat(chunks)
     local ok, data = pcall(JSON.decode, body)
@@ -131,7 +138,7 @@ function Http.getBinary(url, max_bytes, headers_in, total)
     })
     socketutil:reset_timeout()
     if headers == nil then return nil, "Error de red: " .. tostring(status or code) end
-    if code ~= 200 then return nil, "HTTP " .. tostring(code) end
+    if code ~= 200 then return nil, httpError(code, headers) end
     return table.concat(chunks)
 end
 
@@ -160,7 +167,7 @@ function Http.post(url, max_bytes, body, headers_in)
     })
     socketutil:reset_timeout()
     if headers == nil then return nil, "Error de red: " .. tostring(status or code) end
-    if code ~= 200 and code ~= 201 then return nil, "HTTP " .. tostring(code) end -- 201: paste.rs
+    if code ~= 200 and code ~= 201 then return nil, httpError(code, headers) end -- 201: paste.rs
     return table.concat(chunks)
 end
 
@@ -176,7 +183,7 @@ function Http.location(url)
     socketutil:reset_timeout()
     if headers == nil then return nil, "Error de red: " .. tostring(status or code) end
     if headers.location and code >= 300 and code < 400 then return headers.location end
-    return nil, "HTTP " .. tostring(code)
+    return nil, httpError(code, headers)
 end
 
 -- Descarga grande (actualizaciones). Sigue redirecciones a mano: GitHub manda a otro servidor.
@@ -204,7 +211,7 @@ function Http.download(url, max_bytes)
         if (code == 301 or code == 302 or code == 303 or code == 307 or code == 308) and location then
             url = location
         elseif code ~= 200 then
-            return nil, "HTTP " .. tostring(code)
+            return nil, httpError(code, headers)
         else
             return table.concat(chunks)
         end

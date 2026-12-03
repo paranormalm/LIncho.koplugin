@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.96.1
+- Hold a title > "Buscar en todas las fuentes" now searches every source of that title's type
+  (manga or novels) that is turned on. It ignores the "¿Dónde buscar?" ticks and the Home
+  Novelas/Manga switch; only sources turned off in Ajustes > Fuentes are skipped.
+
+## 0.96.0
+- Clearer source errors. When a site's Cloudflare asks for a browser check (Chikari right now),
+  the message says the site is blocked by Cloudflare, that it is usually temporary, and that its
+  browser cookies can be copied (as with NOVA). "Too many requests" now says to wait a few minutes.
+- "Buscar en todas las fuentes": sources that failed are listed by reason (no respondieron,
+  bloqueadas por Cloudflare, cambiaron) instead of all under "No respondieron".
+- "Probar fuentes" and the library check show "bloqueada" for these sites.
+
 ## 0.95.0
 - Hold a title to search it or copy it: on Detalles (the title at the top or next to the cover),
   on a cover in the Biblioteca, and on a cover in search results or Populares. The menu has

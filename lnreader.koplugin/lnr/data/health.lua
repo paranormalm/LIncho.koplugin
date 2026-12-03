@@ -23,7 +23,7 @@ local function isOnline()
     return not ran or online ~= false
 end
 
--- "offline" | "down" | "changed" | "notice". online: optional, looked up only for network errors.
+-- "offline" | "down" | "blocked" | "changed" | "notice". online: optional, looked up only for network errors.
 function Health.kind(err, online)
     err = tostring(err or "")
     if err:sub(1, 1) == Health.NOTICE then return "notice" end
@@ -31,6 +31,7 @@ function Health.kind(err, online)
         if online == nil then online = isOnline() end
         return online and "down" or "offline"
     end
+    if err:find("HTTP %d%d%d Cloudflare") then return "blocked" end
     local code = tonumber(err:match("HTTP (%d%d%d)"))
     if code and (code >= 500 or DOWN_CODES[code]) then return "down" end
     return "changed"
@@ -38,7 +39,7 @@ end
 
 local LABELS = {
     ok = _("funciona"), offline = _("sin internet"), down = _("no responde"),
-    changed = _("cambió"), notice = _("aviso"),
+    blocked = _("bloqueada"), changed = _("cambió"), notice = _("aviso"),
 }
 
 function Health.label(kind) return LABELS[kind] or kind end
@@ -52,6 +53,11 @@ function Health.explain(name, err, single, online)
     local text
     if kind == "offline" then
         text = _("Sin conexión a internet.\nRevisa el Wi-Fi y vuelve a intentarlo.")
+    elseif kind == "blocked" then
+        text = string.format(_("%s bloquea al plugin: Cloudflare pide comprobar que eres un navegador.\n"
+            .. "Suele ser temporal: inténtalo más tarde. Si sigue, se pueden copiar sus cookies del navegador (como con NOVA)."), name)
+    elseif kind == "down" and err:find("HTTP 429", 1, true) then
+        text = string.format(_("%s pide esperar: demasiadas peticiones seguidas.\nInténtalo en unos minutos."), name)
     elseif kind == "down" then
         text = string.format(_("%s no responde.\nEl sitio puede estar caído o lento: inténtalo más tarde."), name)
     else

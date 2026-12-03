@@ -52,6 +52,16 @@ function Online.searchSources(source)
     return out
 end
 
+-- Hold a title > "Buscar en todas las fuentes": every source of the title's kind that is on,
+-- ignoring "Incluir en búsqueda" and the Home Novelas/Manga switch.
+function Online.kindSources(kind)
+    local out = {}
+    for _i, s in ipairs(require("sources/init")) do
+        if s.kind == kind and Sites.enabled(s.id) then out[#out + 1] = s end
+    end
+    return out
+end
+
 -- Home search box: one source, or every searchable source of that kind (one subprocess each,
 -- shown with a progress card; cancel keeps what was found so far).
 function Online.askSearchAll(plugin, source)
@@ -65,15 +75,15 @@ function Online.askSearchAll(plugin, source)
     end)
 end
 
--- Pulsación larga en un título: buscarlo en las fuentes de su tipo o copiarlo (portapapeles de KOReader).
+-- Pulsación larga en un título: buscarlo en todas las fuentes activadas de su tipo o copiarlo (portapapeles de KOReader).
 -- close() cierra el cuadro que muestra estos botones antes de actuar.
 function Online.titleButtons(plugin, title, kind, close)
     return {
         { { text = _("Buscar en todas las fuentes"), callback = function()
             close()
-            local list = Online.searchSources({ kind = kind })
+            local list = Online.kindSources(kind == "manga" and "manga" or "novel")
             if #list == 0 then
-                return UI.notify(plugin, _("No hay fuentes de este tipo en la búsqueda. Revisa «¿Dónde buscar?»."))
+                return UI.notify(plugin, _("No hay fuentes de este tipo activadas. Actívalas en Ajustes > Fuentes."))
             end
             Online.searchAll(plugin, list, title)
         end } },
@@ -114,13 +124,21 @@ function Online.searchAll(plugin, list, term)
                 end
             else
                 local _text, kind = Health.explain(source.name, err)
-                failed[#failed + 1] = source.name
                 if kind == "offline" then offline = true; break end -- the rest would fail the same way
+                failed[kind] = failed[kind] or {}
+                table.insert(failed[kind], source.name)
             end
         end
         card:close()
         if offline then return UI.notify(plugin, (Health.explain(list[1].name, "Error de red"))) end
-        local missing = #failed > 0 and (_("No respondieron: ") .. table.concat(failed, ", ")) or nil
+        local lines = {}
+        for _j, g in ipairs({
+            { "down", _("No respondieron: ") }, { "blocked", _("Bloqueadas por Cloudflare: ") },
+            { "changed", _("Cambiaron (falla la búsqueda): ") }, { "notice", _("Avisos: ") },
+        }) do
+            if failed[g[1]] then lines[#lines + 1] = g[2] .. table.concat(failed[g[1]], ", ") end
+        end
+        local missing = #lines > 0 and table.concat(lines, "\n") or nil
         if #items == 0 then return UI.notify(plugin, missing or _("Sin resultados")) end
         Lists.showBrowser(plugin, term, items, nil,
             _("BÚSQUEDA") .. " · " .. string.format(_("%d FUENTES"), #list), nil, { noun = Lists.noun(list[1].kind) })
