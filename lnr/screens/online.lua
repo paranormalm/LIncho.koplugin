@@ -146,27 +146,33 @@ function Online.searchAll(plugin, list, term)
     end)
 end
 
-local function fetchPage(plugin, source, term, page, done)
+-- failed: optional, runs after the error message is closed.
+local function fetchPage(plugin, source, term, page, done, failed)
     plugin:online(function()
         local novels, err, cancelled = plugin:fetch(_("Cargando lista…"), function()
             if term then return source.searchNovels(term, page) end
             return source.popularNovels(page)
         end)
         if cancelled then return end
-        if not novels then return UI.notify(plugin, (Health.explain(source.name, err))) end
+        if not novels then
+            local text, kind = Health.explain(source.name, err)
+            return UI.notify(plugin, text, kind ~= "offline" and failed or nil) -- no Wi-Fi: another source won't help
+        end
         done(novels)
     end)
 end
 
 -- opts (Populares del inicio): choose = function(browser) al tocar el título (cambiar fuente);
 -- replaced = lista anterior, se cierra solo cuando la nueva ya cargó (si falla, queda la anterior).
+-- If the popular list fails, the source picker opens after the error (option A, 2026-12-03).
 function Online.showNovels(plugin, source, term, page, opts)
     opts = opts or {}
+    local failed = not term and opts.choose and function() opts.choose(opts.replaced) end or nil
     fetchPage(plugin, source, term, page, function(novels)
         if #novels == 0 then
             -- search can have no matches; an empty popular list means the site changed
             if term then return UI.notify(plugin, _("Sin resultados")) end
-            return UI.notify(plugin, (Health.explain(source.name, Health.EMPTY_POPULAR)))
+            return UI.notify(plugin, (Health.explain(source.name, Health.EMPTY_POPULAR)), failed)
         end
         local next_page, busy = page + 1, false
         local function loadMore(browser)
@@ -182,7 +188,7 @@ function Online.showNovels(plugin, source, term, page, opts)
         Lists.showBrowser(plugin, term or source.name, onlineItems(plugin, source, novels), loadMore,
             term and (_("BÚSQUEDA") .. " · " .. source.name) or _("POPULARES"), nil,
             { noun = Lists.noun(source.kind), title_callback = opts.choose })
-    end)
+    end, failed)
 end
 
 function Online.showNovel(plugin, source, path)

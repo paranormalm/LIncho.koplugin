@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.97.1
+- Populares: si una fuente falla (por ejemplo NOVA con error 403), al cerrar el aviso se abre la lista de fuentes para elegir otra.
+
 ## 0.97.0
 - Folders renamed to lectorincho (plugin, library, settings). Your novels and reading progress move by themselves on the first start.
 - If you have 0.96 or older, install lectorincho.koplugin by hand once (delete koreader/plugins/lnreader.koplugin first). Self-update works again after that.

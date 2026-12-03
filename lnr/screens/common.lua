@@ -10,8 +10,9 @@ local Library = require("lnr/data/library")
 
 local UI = {}
 
-function UI.notify(plugin, text)
-    UIManager:show(InfoMessage:new{ text = Health.strip(text) })
+-- after: optional, runs when the message is closed.
+function UI.notify(plugin, text, after)
+    UIManager:show(InfoMessage:new{ text = Health.strip(text), dismiss_callback = after })
 end
 
 function UI.ask(plugin, title, value, callback)
