@@ -17,6 +17,7 @@ local _ = require("gettext")
 
 local Draw = require("lnr/screens/draw")
 local Icons = require("lnr/screens/icons")
+local Tappable = require("lnr/screens/tappable")
 
 local Screen = Device.screen
 local text, spaced, box, tap = Draw.text, Draw.spaced, Draw.box, Draw.tap
@@ -44,14 +45,21 @@ local function actionBox(u, action, width, height)
     }), action.callback)
 end
 
+-- Título con pulsación larga (data.title_hold: buscar o copiar); sin ella, el widget tal cual.
+function Details:holdable(widget)
+    if not self.data.title_hold then return widget end
+    local size = widget:getSize()
+    return Tappable:new{ width = size.w, height = size.h, content = widget, hold_callback = self.data.title_hold }
+end
+
 function Details:metaColumn(u, width)
     local data = self.data
     local column = VerticalGroup:new{
         align = "left",
-        TextBoxWidget:new{
+        self:holdable(TextBoxWidget:new{
             text = data.title, face = Draw.face(u, Draw.BOLD, 16), bold = true, width = width,
             height = u(44), height_adjust = true, height_overflow_show_ellipsis = true,
-        },
+        }),
         span(u(5)),
     }
     for _i, field in ipairs(data.fields) do
@@ -93,7 +101,7 @@ function Details:init()
 
     local close_size = u(40)
     local header = Draw.spread(inner,
-        LeftContainer:new{
+        self:holdable(LeftContainer:new{
             dimen = Geom:new{ w = inner - close_size, h = close_size },
             VerticalGroup:new{
                 align = "left",
@@ -101,7 +109,7 @@ function Details:init()
                 span(u(1)),
                 text(u, data.title, Draw.BOLD, 17, { max_width = inner - close_size - u(8) }),
             },
-        },
+        }),
         tap(close_size, close_size, Icons.new("close", u(22)), function() self:onClose() end))
 
     local cover_width, cover_height = u(100), u(150)

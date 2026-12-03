@@ -5,6 +5,23 @@ Busca en sitios en español, descarga capítulos y los arma como libros para lee
 
 Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o más nuevo.
 
+## Capturas
+
+<p align="center">
+  <img src="capturas/1-inicio.png" width="24%" alt="Inicio">
+  <img src="capturas/2-populares.png" width="24%" alt="Populares">
+  <img src="capturas/3-detalles.png" width="24%" alt="Detalles de la novela">
+  <img src="capturas/4-capitulos.png" width="24%" alt="Capítulos">
+</p>
+<p align="center">
+  <img src="capturas/5-lectura.png" width="24%" alt="Leyendo un capítulo">
+  <img src="capturas/6-biblioteca.png" width="24%" alt="Biblioteca">
+  <img src="capturas/7-manga.png" width="24%" alt="Manga populares">
+  <img src="capturas/8-ajustes.png" width="24%" alt="Configuración">
+</p>
+
+Inicio · Populares · Detalles · Capítulos · Lectura · Biblioteca · Manga · Configuración
+
 ## Qué hace
 
 - **Buscar** en varios sitios a la vez, o ver los populares de cada uno.

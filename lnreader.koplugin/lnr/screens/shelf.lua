@@ -122,18 +122,23 @@ end
 function Shelf.finishMenu(plugin, meta)
     local finished = Check.isFinished(plugin, meta)
     local dialog
+    local function close() UIManager:close(dialog) end
+    local buttons = {
+        { { text = finished and _("Quitar terminada") or _("Marcar como terminada"), callback = function()
+            close()
+            Check.setFinished(plugin, meta, not finished)
+            Shelf.refreshLibrary(plugin)
+        end } },
+    }
+    for _i, row in ipairs(require("lnr/screens/online").titleButtons(plugin, meta.title, Lists.kind(meta), close)) do
+        buttons[#buttons + 1] = row
+    end
+    buttons[#buttons + 1] = { { text = _("Cancelar"), callback = close } }
     dialog = ButtonDialog:new{
         title = meta.title .. "\n\n" .. (finished
             and _("Marcada como terminada: «Buscar capítulos nuevos» la salta.")
             or _("Una serie terminada no se revisa al buscar capítulos nuevos. Capítulos y progreso no cambian.")),
-        buttons = {
-            { { text = finished and _("Quitar terminada") or _("Marcar como terminada"), callback = function()
-                UIManager:close(dialog)
-                Check.setFinished(plugin, meta, not finished)
-                Shelf.refreshLibrary(plugin)
-            end } },
-            { { text = _("Cancelar"), callback = function() UIManager:close(dialog) end } },
-        },
+        buttons = buttons,
     }
     UIManager:show(dialog)
 end

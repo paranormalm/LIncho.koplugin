@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.95.0
+- Hold a title to search it or copy it: on Detalles (the title at the top or next to the cover),
+  on a cover in the Biblioteca, and on a cover in search results or Populares. The menu has
+  "Buscar en todas las fuentes" (same search as Inicio, sources of the same type ticked in
+  "¿Dónde buscar?") and "Copiar título" (KOReader's own clipboard: paste by holding any
+  KOReader text box; it does not reach the Kindle browser).
+- Biblioteca: the hold menu keeps "Marcar como terminada" and adds these two.
+
 ## 0.94.0
 - Covers draw faster: each cover is now kept ready at the size it is shown (scaled, cropped,
   round corners) as a small PNG in cache/lnreader/covers/thumbs. Before, the original picture

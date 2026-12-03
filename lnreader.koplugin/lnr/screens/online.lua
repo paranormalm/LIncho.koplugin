@@ -37,6 +37,7 @@ local function onlineItems(plugin, source, novels)
             cover_url = novel.cover,
             headers = source.image_headers,
             callback = function() Online.showNovel(plugin, source, novel.path) end,
+            hold_callback = function() Online.titleMenu(plugin, novel.name, source.kind) end,
         }
     end
     return items
@@ -62,6 +63,38 @@ function Online.askSearchAll(plugin, source)
         plugin.settings:flush()
         Online.searchAll(plugin, list, term)
     end)
+end
+
+-- Pulsación larga en un título: buscarlo en las fuentes de su tipo o copiarlo (portapapeles de KOReader).
+-- close() cierra el cuadro que muestra estos botones antes de actuar.
+function Online.titleButtons(plugin, title, kind, close)
+    return {
+        { { text = _("Buscar en todas las fuentes"), callback = function()
+            close()
+            local list = Online.searchSources({ kind = kind })
+            if #list == 0 then
+                return UI.notify(plugin, _("No hay fuentes de este tipo en la búsqueda. Revisa «¿Dónde buscar?»."))
+            end
+            Online.searchAll(plugin, list, title)
+        end } },
+        { { text = _("Copiar título"), callback = function()
+            close()
+            require("device").input.setClipboardText(title)
+            UI.notify(plugin, _("Título copiado. Mantén pulsado un cuadro de texto de KOReader para pegarlo."))
+        end } },
+    }
+end
+
+function Online.titleMenu(plugin, title, kind)
+    if not title or title == "" then return end
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local UIManager = require("ui/uimanager")
+    local dialog
+    local function close() UIManager:close(dialog) end
+    local buttons = Online.titleButtons(plugin, title, kind, close)
+    buttons[#buttons + 1] = { { text = _("Cancelar"), callback = close } }
+    dialog = ButtonDialog:new{ title = title, buttons = buttons }
+    UIManager:show(dialog)
 end
 
 function Online.searchAll(plugin, list, term)

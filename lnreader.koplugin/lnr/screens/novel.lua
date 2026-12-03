@@ -129,6 +129,9 @@ function Novel.showDetails(plugin, ctx)
         summary = safeSummary(meta.summary),
         cover_path = cover,
         actions = { library, read, chapters },
+        title_hold = function()
+            require("lnr/screens/online").titleMenu(plugin, meta.title, ctx.source and ctx.source.kind or Lists.kind(meta))
+        end,
     }
     plugin.screen = ctx.screen
 end
