@@ -39,8 +39,8 @@ local function volumeLine(blocks)
 end
 
 -- Título, bloques y nombre del volumen (o nil) del capítulo.
-local function chapterParts(ch, md)
-    local blocks = Text.rich(ch.content or ch.load(), md)
+local function chapterParts(ch, md, junk)
+    local blocks = Text.rich(ch.content or ch.load(), md, nil, junk)
     local title = Text.escape(ch.name)
     local volname = volumeLine(blocks)
     local first = blocks[1]
@@ -59,8 +59,8 @@ local function chapterParts(ch, md)
 end
 
 -- picture(n, file): where the book keeps the chapter's n-th picture (nil = left out).
-local function chapterBody(ch, md, picture)
-    local title, blocks, volname = chapterParts(ch, md)
+local function chapterBody(ch, md, picture, junk)
+    local title, blocks, volname = chapterParts(ch, md, junk)
     local files = picture and Pictures.files(ch.pictures) or {}
     local seen, count = {}, 0
     local out = { "<h2>" .. title .. "</h2>" }
@@ -116,6 +116,7 @@ local function writeEpub(path, meta, chapters)
 </container>]])
 
     local manifest, spine, nav, pictures = {}, {}, {}, {}
+    local junk = meta.clean and Text.junkFilter(meta.clean) -- "Limpiar texto del sitio"
     for i, ch in ipairs(chapters) do
         local file = string.format("c%04d.xhtml", i)
         local function picture(n, pic)
@@ -132,7 +133,7 @@ local function writeEpub(path, meta, chapters)
                 i, n, href, Pictures.MIME[pic.ext])
             return href
         end
-        add("OEBPS/" .. file, xhtml(ch.name, chapterBody(ch, meta.markdown, picture)))
+        add("OEBPS/" .. file, xhtml(ch.name, chapterBody(ch, meta.markdown, picture, junk)))
         manifest[i] = string.format('<item id="c%d" href="%s" media-type="application/xhtml+xml"/>', i, file)
         spine[i] = string.format('<itemref idref="c%d"/>', i)
         nav[i] = string.format('<navPoint id="n%d" playOrder="%d"><navLabel><text>%s</text></navLabel><content src="%s"/></navPoint>',

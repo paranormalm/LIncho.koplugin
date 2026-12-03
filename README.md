@@ -61,6 +61,8 @@ En **Ajustes > App > Buscar actualizaciones**. Tus novelas, el progreso y los ar
 ## Problemas
 
 - **Un sitio no carga:** prueba **Ajustes > Fuentes > Probar fuentes**. Dice si es tu internet, el sitio caído o un cambio del sitio.
+- **Descargas lentas o libros grandes:** apaga **Ajustes > Novelas > Imágenes en capítulos** (las novelas se bajan sin imágenes).
+- **Publicidad del sitio en los capítulos** («Léelo en…», Discord, Patreon): activa **Ajustes > Novelas > Limpiar texto del sitio**; en **Frases a quitar…** puedes añadir las tuyas (una por línea).
 - **Va lento:** activa **Ajustes > App > Registro de tiempos** y comparte el archivo `lnreader-timing.log` al reportarlo.
 
 Reporta problemas en [Issues](https://github.com/paranormalm/LIncho.koplugin/issues).

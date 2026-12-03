@@ -285,9 +285,55 @@ local function readChaptersItem(plugin, manga)
 end
 
 -- Ajustes > Novelas: settings used only for novels.
+-- Novelas > "Frases a quitar…": la lista de "Limpiar texto del sitio", una frase por línea,
+-- en un cuadro de texto a pantalla completa. Restablecer = volver a la lista de fábrica.
+local function phrasesItem(plugin)
+    return {
+        text = _("Frases a quitar…"),
+        keep_menu_open = true,
+        mandatory_func = function() return tostring(#Settings.cleanPhrases(plugin)) end,
+        help_text = _("Una frase por línea. Se quita cada línea corta del capítulo que empiece por una de ellas (da igual mayúsculas y tildes). Las líneas que son solo una dirección web también se quitan."),
+        callback = function(after)
+            local dialog
+            local function done(list)
+                UIManager:close(dialog)
+                if list then plugin.settings:saveSetting("clean_phrases", list)
+                else plugin.settings:delSetting("clean_phrases") end
+                plugin.settings:flush()
+                if type(after) == "function" then after()
+                elseif type(after) == "table" and after.updateItems then after:updateItems() end
+            end
+            dialog = require("ui/widget/inputdialog"):new{
+                title = _("Frases a quitar"),
+                input = table.concat(Settings.cleanPhrases(plugin), "\n"),
+                fullscreen = true, allow_newline = true,
+                buttons = {{
+                    { text = _("Cancelar"), id = "close", callback = function() UIManager:close(dialog) end },
+                    { text = _("Restablecer"), callback = function() done(nil) end },
+                    { text = _("Guardar"), callback = function()
+                        local list = {}
+                        for line in dialog:getInputText():gmatch("[^\n]+") do
+                            line = line:match("^%s*(.-)%s*$")
+                            if line ~= "" then list[#list + 1] = line end
+                        end
+                        done(list)
+                    end },
+                }},
+            }
+            UIManager:show(dialog)
+            dialog:onShowKeyboard()
+        end,
+    }
+end
+
 local function novelItems(plugin)
     return {
         readChaptersItem(plugin, false),
+        toggle(plugin, _("Imágenes en capítulos"), "novel_pictures", Settings.novelPictures,
+            _("Apagado: los capítulos nuevos se bajan sin imágenes (más rápido, libros más pequeños). Las imágenes ya guardadas se quedan, y «Bajar imágenes que faltan» las trae a mano. No afecta al manga.")),
+        toggle(plugin, _("Limpiar texto del sitio"), "clean_text", Settings.cleansText,
+            _("Quita de los capítulos las líneas de publicidad del sitio («Léelo en…», Discord, Patreon, direcciones web). Se aplica al armar el libro: los capítulos guardados no cambian, y un libro ya hecho se limpia la próxima vez que se rehace (al llegar capítulos nuevos).")),
+        phrasesItem(plugin),
     }
 end
 

@@ -71,6 +71,42 @@ local function fancyCount(line)
     return n
 end
 
+-- Limpiar texto del sitio ------------------------------------------------------------
+-- Minúsculas y sin tildes, para comparar frases ("Léelo EN" = "leelo en").
+local ACCENTS = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u", ["ü"] = "u", ["ñ"] = "n",
+    ["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ü"] = "u", ["Ñ"] = "n" }
+local function foldText(s)
+    s = s:gsub("\195[\128-\191]", ACCENTS)
+    return s:lower()
+end
+local JUNK_MAX = 150 -- solo líneas cortas: un párrafo de la historia nunca se borra
+
+-- phrases = lista del ajuste -> function(line) que dice si la línea es basura del sitio: una línea
+-- corta que EMPIEZA por una de las frases (sin importar mayúsculas ni tildes, ni signos delante),
+-- o que es solo una dirección web.
+function Text.junkFilter(phrases)
+    local list = {}
+    for _, p in ipairs(phrases or {}) do
+        p = foldText(Text.str(p)):match("^%s*(.-)%s*$")
+        if p ~= "" then list[#list + 1] = p end
+    end
+    return function(line)
+        local plain = line:gsub("[\1-\8]", ""):match("^%s*(.-)%s*$")
+        if #plain == 0 or #plain > JUNK_MAX then return false end
+        local f = foldText(plain)
+        local bare = f:gsub("^https?://", "")
+        if not bare:find("[%s\128-\255]") and not bare:find("..", 1, true)
+            and bare:match("^%w[%w%-%.]*%.%a%a+") then
+            return true -- "novelasligeras.net", "www.sitio.com/novela"
+        end
+        f = f:gsub("^[^%w]+", "") -- "¡Únete…", "— Léelo…", "* Patreon…"
+        for _, p in ipairs(list) do
+            if f:sub(1, #p) == p then return true end
+        end
+        return false
+    end
+end
+
 -- *x* o _x_ como cursiva, sin tocar palabras_con_guiones ni "2 * 3".
 -- Is the character that touches a mark a letter or digit? Accented Latin letters (á, ñ, ü…)
 -- count; Spanish punctuation (“ ” ¿ ¡ — …) does not, so "“*Error*”" and "_¿Qué?_" work.
@@ -236,7 +272,8 @@ end
 -- de estado; si el primer item va todo en negrita es su título). El html ya está escapado y solo
 -- lleva <b> e <i>. Quita la firma con letras de adorno y los caracteres invisibles de marca de agua.
 -- `noguess`: solo los recuadros que marca el sitio (para guardar; la adivinanza se hace al armar).
-function Text.rich(raw, md, noguess)
+-- `junk`: function(line) de Text.junkFilter; esas líneas se saltan (ajuste "Limpiar texto del sitio").
+function Text.rich(raw, md, noguess, junk)
     local s = Text.str(raw):gsub("\r", ""):gsub("[\1-\8\16\17]", "")
     s = s:gsub("<!%-%-.-%-%->", "")
     s = s:gsub("<[sS][cC][rR][iI][pP][tT][^>]*>.-</[sS][cC][rR][iI][pP][tT]%s*>", "")
@@ -286,7 +323,7 @@ function Text.rich(raw, md, noguess)
                 box = nil
                 local src = line:sub(2):match("^%s*(%S+)")
                 if src and src:match("^https?://") then blocks[#blocks + 1] = { kind = "img", src = src } end
-            elseif line and fancyCount(line) < 3 then
+            elseif line and fancyCount(line) < 3 and not (junk and not open and junk(line)) then
                 local html = inline(Text.escape(line))
                 if html:gsub("<[^>]*>", ""):find("%S") then
                     if open then

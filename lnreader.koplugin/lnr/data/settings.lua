@@ -89,6 +89,31 @@ function Settings.loadsCovers(plugin)
     return plugin.settings:readSetting("load_covers") ~= false
 end
 
+-- Novels: pictures in new chapter downloads (on by default). Off: pictures are skipped; ones already
+-- saved stay, and "Bajar imágenes que faltan" still gets them by hand. Manga is not affected.
+function Settings.novelPictures(plugin)
+    return plugin.settings:readSetting("novel_pictures") ~= false
+end
+
+-- "Limpiar texto del sitio" (novelas, apagado por defecto): al armar el libro se saltan las
+-- líneas cortas que empiezan por una de estas frases (lista editable, clean_phrases).
+Settings.CLEAN_PHRASES = {
+    "Léelo en", "Lee este capítulo en", "Lee esta novela en", "Lee la novela en", "Lee más capítulos en",
+    "Lee los capítulos en", "Para leer más capítulos", "Si te gusta esta novela", "Únete a nuestro Discord",
+    "Únete al Discord", "Únete a nuestro servidor", "Discord:", "Síguenos en", "Apóyanos en", "Apóyame en",
+    "Patreon:", "Ko-fi:", "Traducido por", "Traducción:", "Visita nuestra web", "Visítanos en",
+    "Esta traducción pertenece a",
+}
+
+function Settings.cleansText(plugin)
+    return plugin.settings:readSetting("clean_text") == true
+end
+
+function Settings.cleanPhrases(plugin)
+    local list = plugin.settings:readSetting("clean_phrases")
+    return type(list) == "table" and list or Settings.CLEAN_PHRASES
+end
+
 function Settings.hidesHistory(plugin)
     return plugin.settings:readSetting("hide_history") == true
 end

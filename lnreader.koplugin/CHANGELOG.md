@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.91.0
+- New setting Ajustes > Novelas > "Limpiar texto del sitio" (off by default). On: short site ad
+  lines are left out of novel books ("Léelo en…", "Únete a nuestro Discord", Patreon/Ko-fi, a bare
+  web address). Story sentences that only mention them stay.
+- "Frases a quitar…" (same menu) opens the list to edit: one phrase per line; a short line that
+  starts with one is removed (case and accents don't matter). "Restablecer" brings back the default list.
+- Saved chapters keep the original text: changes reach a book the next time it is rebuilt (new chapters).
+
+## 0.90.0
+- New setting Ajustes > Novelas > "Imágenes en capítulos" (on by default). Off: new novel chapters
+  download without pictures (faster, smaller books). Pictures you already have stay, and
+  "Bajar imágenes que faltan" still gets them for one novel by hand. Manga is not affected.
+
 ## 0.89.0
 - Upload dates now also come from ZonaTMO.org, LectorTMO and LeerCapitulo.
   Books you already have get dates at their next update.

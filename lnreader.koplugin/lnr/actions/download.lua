@@ -203,6 +203,7 @@ function Download.build(plugin, entry, card, force)
     local ran, ok, err = pcall(Book.write, path, format, {
         title = meta.title, author = meta.author, id = meta.source .. ":" .. meta.id,
         cover = cover, language = language, markdown = source and source.markdown or nil,
+        clean = Settings.cleansText(plugin) and Settings.cleanPhrases(plugin) or nil,
     }, chapters)
     if not card then busy:close() end
     if not ran then ok, err = false, ok end
@@ -235,6 +236,7 @@ function Download.run(plugin, ctx, indices, on_done)
     local source, meta = ctx.source, ctx.meta
     local manga = Library.isManga(meta)
     local shrink = manga and Settings.shrinksPages(plugin)
+    local pictures = not manga and Settings.novelPictures(plugin)
     local read_now = ctx.read_now -- one-shot: set by Info "Leer"
     ctx.read_now = nil
     if ctx.entry and plugin:isOpen(Library.bookPath(ctx.entry)) then
@@ -370,7 +372,9 @@ function Download.run(plugin, ctx, indices, on_done)
                         -- las imágenes del texto, a una carpeta temporal; una que falla no frena el capítulo
                         local stage = Download.pictureStage()
                         pcall(Pictures.remove, stage)
-                        pcall(Pictures.fetch, content, source.markdown, stage, source.image_headers, source.delay)
+                        if pictures then
+                            pcall(Pictures.fetch, content, source.markdown, stage, source.image_headers, source.delay)
+                        end
                         -- si falta la portada, viaja en el mismo subproceso que el primer capítulo
                         return { content = content, cover = Cover.download(cover_url, source.image_headers),
                             net = t2 - t1, extra = clock() - t2, extra_name = "imágenes", wait = source.delay }
