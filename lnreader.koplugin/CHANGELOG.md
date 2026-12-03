@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.83.0
+- New switch Configuración > App > "Cargar portadas" (on by default). Off: lists and the home
+  screen show the books icon (or the title) instead of covers, and list covers are not downloaded.
+  The cover inside each book stays, so KOReader's file browser still shows it.
+
+## 0.82.0
+- Shorter LectorIncho entry in KOReader's 🔍 (search) menu: one level with 4 items:
+  Abrir LectorIncho, Mi Biblioteca, Buscar novelas o manga, Buscar capítulos nuevos.
+  "Buscar novelas o manga" searches the same sources as the home search box.
+  The per-source entries and Configuración left this menu; they are on the home screen.
+
+## 0.81.1
+- Fix: the Kindle no longer goes to sleep in the middle of a long download (it looked like a
+  frozen screen). KOReader's "stay awake" flag does nothing on Kindle, so each chapter now counts
+  as a touch. The Kindle sleeps normally once the download ends.
+
 ## 0.81.0
 - Quick check for new chapters in more sources: Madara sites, Anslid, Chikari (novels and manga),
   InManga, MangaDex (Spanish and English) and ZonaTMO. Each checks with 1 request instead of 2.

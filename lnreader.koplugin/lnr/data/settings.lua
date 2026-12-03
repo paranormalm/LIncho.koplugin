@@ -78,6 +78,13 @@ function Settings.returnsToApp(plugin)
     return plugin.settings:readSetting("return_to_app") ~= false
 end
 
+-- Covers on LectorIncho screens (on by default). Off: no list covers downloaded, none drawn.
+-- The book's own cover (inside the file) is kept either way.
+Settings.covers_on = true -- current value, set in main.lua init and by the App toggle
+function Settings.loadsCovers(plugin)
+    return plugin.settings:readSetting("load_covers") ~= false
+end
+
 function Settings.hidesHistory(plugin)
     return plugin.settings:readSetting("hide_history") == true
 end

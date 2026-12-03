@@ -80,6 +80,12 @@ function Download.keepAwake(on)
         return true
     end
     share.pause_auto_suspend = nil
+    Download.stillHere()
+end
+
+-- Same signal as a touch: KOReader's idle clock restarts. On Kindle the flag above is ignored
+-- (the system sleeps after ~10 min without input), so a batch sends this before each chapter.
+function Download.stillHere()
     pcall(function() UIManager.event_hook:execute("InputEvent") end)
 end
 
@@ -251,6 +257,7 @@ function Download.run(plugin, ctx, indices, on_done)
                     break
                 end
                 card:update(string.format(_("Capítulo %d de %d"), n, #indices), (n - 1) / #indices)
+                Download.stillHere() -- keeps the Kindle awake during long batches
                 local t_ch = time.now() -- timing log only
                 local cover_url = need_cover and meta.cover_url or nil
                 if manga then

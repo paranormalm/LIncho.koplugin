@@ -7,7 +7,6 @@ local History = require("lnr/data/history")
 local Health = require("lnr/data/health")
 local Library = require("lnr/data/library")
 local Lists = require("lnr/screens/lists")
-local Online = require("lnr/screens/online")
 local Settings = require("lnr/data/settings")
 local Sites = require("lnr/data/sites")
 local Shelf = require("lnr/screens/shelf")
@@ -395,6 +394,9 @@ local function appItems(plugin)
             keep_menu_open = true,
             callback = function() Menu.askLibraryDir(plugin) end,
         },
+        toggle(plugin, _("Cargar portadas"), "load_covers", Settings.loadsCovers,
+            _("Apagado: las listas no descargan ni dibujan portadas (más rápido con Wi-Fi lento y menos destellos). La portada dentro del libro se mantiene."),
+            function(on) Settings.covers_on = on end),
         { text = _("Buscar actualizaciones"), callback = function()
             require("lnr/actions/update").check(plugin)
         end },
@@ -450,22 +452,13 @@ function Menu.settingsItems(plugin, on_change)
 end
 
 function Menu.build(plugin)
+    -- One short level (the home screen's Configuración tile has the settings and sources).
     local items = {
         { text = _("Abrir LectorIncho"), callback = function() require("lnr/screens/home").show(plugin) end },
         { text = _("Mi Biblioteca"), callback = function() Shelf.showLibrary(plugin) end },
+        { text = _("Buscar novelas o manga"), callback = function() require("lnr/screens/home").search(plugin) end },
         { text = _("Buscar capítulos nuevos"), callback = function() Shelf.checkNew(plugin) end },
     }
-    for _i, source in ipairs(Sites.enabledList(sources)) do
-        items[#items + 1] = {
-            text = source.name,
-            sub_item_table = {
-                { text = _("Buscar"), callback = function() Online.askSearch(plugin, source) end },
-                { text = _("Populares"), callback = function() Online.showNovels(plugin, source, nil, 1) end },
-            },
-        }
-    end
-    items[#items].separator = true
-    items[#items + 1] = { text = _("Configuración"), sub_item_table = Menu.settingsItems(plugin) }
     return {
         lnreader = {
             text = _("LectorIncho (novelas)"),

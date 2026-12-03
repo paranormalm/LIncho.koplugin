@@ -24,6 +24,7 @@ local _ = require("gettext")
 
 local Cover = require("lnr/data/cover")
 local Draw = require("lnr/screens/draw")
+local Settings = require("lnr/data/settings")
 local Icons = require("lnr/screens/icons")
 local Library = require("lnr/data/library")
 local Tappable = require("lnr/screens/tappable")
@@ -42,7 +43,7 @@ local function coverBox(u, path, width, height)
     local border = u(1)
     local inner_w, inner_h = width - 2 * border, height - 2 * border
     local content
-    if path then
+    if path and Settings.covers_on then
         local ok, err = pcall(function()
             content = ImageWidget:new{ image = Draw.coverImage(path, inner_w, inner_h, covers), image_disposable = false }
             content:getSize()
@@ -536,7 +537,7 @@ function Browser:scheduleCovers(delay)
 end
 
 function Browser:loadNextCover()
-    if self.closed or self.loading then return end
+    if self.closed or self.loading or not Settings.covers_on then return end
     local cell
     for _i, c in ipairs(self.cells) do
         local item = c.item

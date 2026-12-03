@@ -33,6 +33,7 @@ function LNReader:init()
     shared_settings = shared_settings or LuaSettings:open(DataStorage:getSettingsDir() .. "/lnreader.lua")
     self.settings = shared_settings
     require("lnr/data/sites").attach(self.settings)
+    local S = require("lnr/data/settings"); S.covers_on = S.loadsCovers(self)
     pcall(require("sources/init").syncRakuyomi) -- saved list only, no waiting for Rakuyomi
     -- la versión anterior anotaba libros sin terminar: esas anotaciones no se respetan
     if self.settings:readSetting("pending_delete") then

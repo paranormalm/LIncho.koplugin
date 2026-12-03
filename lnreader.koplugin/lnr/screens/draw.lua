@@ -17,6 +17,7 @@ local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local _ = require("gettext")
 
+local Settings = require("lnr/data/settings")
 local Tappable = require("lnr/screens/tappable")
 
 local Screen = Device.screen
@@ -101,7 +102,7 @@ function Draw.cover(path, width, height, fallback)
     local border = Size.border.thin
     local inner = Geom:new{ w = width - 2 * border, h = height - 2 * border }
     local content
-    if path and lfs.attributes(path, "mode") == "file" then
+    if Settings.covers_on and path and lfs.attributes(path, "mode") == "file" then
         local ok, err = pcall(function()
             content = ImageWidget:new{
                 image = Draw.coverImage(path, inner.w, inner.h, covers),

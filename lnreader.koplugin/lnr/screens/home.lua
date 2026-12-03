@@ -334,12 +334,16 @@ end
 
 -- Novelas o Manga en la caja de búsqueda: lo guardado, si ese tipo tiene fuentes encendidas;
 -- si no, el tipo de la fuente de Populares.
-function Home:searchKind()
+local function searchKindOf(plugin)
     local Picker = require("lnr/screens/sources")
-    local saved = self.plugin.settings:readSetting("search_kind")
+    local saved = plugin.settings:readSetting("search_kind")
     if (saved == "novel" or saved == "manga") and #Picker.listOf(sources, saved) > 0 then return saved end
-    local source = activeSource(self.plugin)
+    local source = activeSource(plugin)
     return source and source.kind or "novel"
+end
+
+function Home:searchKind()
+    return searchKindOf(self.plugin)
 end
 
 function Home:setSearchKind(kind)
@@ -352,10 +356,23 @@ end
 
 -- Fuente que representa al tipo: la de Populares si es de ese tipo, si no la primera encendida.
 -- Online.askSearchAll busca en las marcadas; si no hay ninguna, solo en esta.
-function Home:searchSource(kind)
-    local source = activeSource(self.plugin)
+local function searchSourceOf(plugin, kind)
+    local source = activeSource(plugin)
     if source and source.kind == kind then return source end
     return require("lnr/screens/sources").listOf(sources, kind)[1]
+end
+
+function Home:searchSource(kind)
+    return searchSourceOf(self.plugin, kind)
+end
+
+-- KOReader 🔍 menu "Buscar novelas o manga": same search as the home box (same type, same marked sources).
+function Home.search(plugin)
+    if #Sites.enabledList(sources) == 0 then
+        return UI.notify(plugin, _("No hay fuentes encendidas. Enciende una en Configuración > Fuentes."))
+    end
+    local one = searchSourceOf(plugin, searchKindOf(plugin))
+    if one then Online.askSearchAll(plugin, one) end
 end
 
 -- Icono de filtro: casillas "¿Dónde buscar?" del tipo elegido.
