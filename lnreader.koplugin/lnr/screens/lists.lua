@@ -55,6 +55,8 @@ local function pruneCoverCache()
         local dir = require("datastorage"):getFullDataDir() .. "/cache/lnreader/covers"
         Cover.prune(dir, CACHED_COVERS)
         Cover.prune(dir .. "/list", CACHED_COVERS)
+        local Draw = require("lnr/screens/draw")
+        Cover.prune(Draw.THUMB_DIR, Draw.THUMBS_KEPT) -- ready-made covers (see Draw.coverImage)
     end)
     if not ok then require("logger").warn("LNReader: no se limpió la caché de portadas", err) end
 end

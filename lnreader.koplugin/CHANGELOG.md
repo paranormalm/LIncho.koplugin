@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.94.0
+- Covers draw faster: each cover is now kept ready at the size it is shown (scaled, cropped,
+  round corners) as a small PNG in cache/lnreader/covers/thumbs. Before, the original picture
+  (often 300 KB-3 MB, up to ~1000x1500) was decoded and scaled again every time a list, Inicio or
+  Detalles was drawn and the cover was no longer in the small memory cache, also after a restart.
+- Online lists: a cover downloaded in the background is prepared in that same subprocess, so the
+  screen only reads the small file when it repaints the cell.
+- Up to 300 ready covers are kept (oldest removed once per session); a changed cover file or a new
+  size makes a new one.
+- Not changed yet, to measure first (Registro de tiempos: lnreader-timing.stats and the "lento"
+  lines in lnreader-timing.log after reading a while with "Capítulos a precargar" on). Both run while
+  reading, each time the manga preload finishes a chapter, and may cause a short hitch on a page turn:
+  - With a manga storage limit (GB) set, `data/storage.mangaTotal` adds up every .cbz of every
+    manga, file by file, before each preloaded chapter. Possible fix: keep the total and add only
+    the new chapter after each download or delete.
+  - Saving a preloaded chapter reads the whole metadata.json again (`Library.load(dir, true)` in
+    preload's collect; hundreds of chapters for a long manga). Possible fix: reuse the copy in memory.
+  - Other entries worth a look in the stats: `data/library.load`, `actions/download.build` and
+    `screens/draw.coverImage` (this one should drop from the second time a cover is seen).
+- Checked and already fine: list screens read each novel's summary.json, not its full
+  metadata.json; metadata.json is kept decoded in memory and only read again if the file changes;
+  the tall-strip check only reads 2 page sizes (no drawing) on a chapter's first open; icons use
+  KOReader's own cache.
+
+## 0.93.0
+- Manga: closing a chapter now gives its pages' RAM back at once. KOReader keeps every decoded page
+  in its page cache (up to ~40 % of the RAM free when it started, ~140 MB on a 512 MB Kindle) even
+  after the book closes, and the next chapter never uses them. Novels and reloads are not touched;
+  the last page seen still opens at once (KOReader keeps it on disk).
+- "Capítulos a precargar": a chapter download waits for the next chapter if less than 64 MB of RAM
+  is free (shrinking big pages needs ~40 MB; short on RAM, Linux could close KOReader itself).
+
+## 0.92.0
+- Registro de tiempos: "abrir libro" now shows where the time goes:
+  pantallas (closing LectorIncho's screens), cierre (KOReader closing the open book and showing
+  its "Abriendo" message), abrir (until the reader is ready) and 1ª pág (until the first page is shown).
+- Registro de tiempos: new line "memoria tras cerrar" 5 s after closing a book: KOReader's RAM
+  when the close began, 5 s later, and after a full Lua cleanup, plus KOReader's page cache. It shows
+  whether the RAM that grows while reading manga is given back. RAM lines also show "caché usado/máximo".
+  (Only with the log on: the cleanup may cost a short pause.)
+
 ## 0.91.0
 - New setting Ajustes > Novelas > "Limpiar texto del sitio" (off by default). On: short site ad
   lines are left out of novel books ("Léelo en…", "Únete a nuestro Discord", Patreon/Ko-fi, a bare

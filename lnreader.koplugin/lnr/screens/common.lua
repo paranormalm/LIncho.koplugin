@@ -77,7 +77,11 @@ function UI.closeAll(plugin)
     UI.closeLists(plugin)
 end
 
+-- Set by the timing log (lnr/actions/timing) while it is on: UI.phase(name) marks a step of UI.open.
+UI.phase = nil
+
 function UI.open(plugin, path)
+    local phase = UI.phase
     require("lnr/screens/goback").opening(plugin, path) -- before the screens close
     UI.closeAll(plugin)
     -- From the reader: drop KOReader's pending "Back" save of the page just turned. It would run
@@ -87,7 +91,10 @@ function UI.open(plugin, path)
         pcall(back._addPreviousLocationToStack, back) -- keep the spot while the book is still open
         UIManager:unschedule(back._addPreviousLocationToStackCallback)
     end
+    if phase then pcall(phase, "screens") end
+    -- from the reader this closes the open book first (KOReader's switchDocument), all before it returns
     filemanagerutil.openFile(plugin.ui, path, nil, true)
+    if phase then pcall(phase, "handoff") end
 end
 
 function UI.read(plugin, ctx, close)

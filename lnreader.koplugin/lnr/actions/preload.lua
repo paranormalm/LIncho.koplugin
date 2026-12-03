@@ -23,6 +23,10 @@ Preload.SUFFIX = ".preload.tmp"
 local POLL = 3            -- seconds between checks on the subprocess
 local TIMEOUT = 20 * 60   -- one chapter; a stuck download is stopped after this
 local GRACE = 5           -- seconds after a close before the download is stopped
+-- RAM that must be free to start a chapter: the child decodes and shrinks big pages (a 2000x3000
+-- WebP and its screen-size copy ~40 MB). On a 512 MB Kindle running short, Linux could kill
+-- KOReader itself (the biggest process), so this optional job waits for the next chapter instead.
+local MIN_FREE_RAM = 64 * 1024 * 1024
 
 local job      -- { pid, dir, key, tmp, final, name, plugin, started, awake }: the one running download
 local reading  -- { dir, key, plugin }: the open manga chapter (nil when the reader is closed)
@@ -129,8 +133,19 @@ local function collect(j)
     return true
 end
 
--- Room for one more chapter: free space (setting min_free) and the manga limit (manga_cap).
+-- Free RAM (KOReader's estimate, already with a margin), or nil where it cannot be read.
+local function freeRam()
+    local ok, free = pcall(util.calcFreeMem)
+    return ok and free or nil
+end
+
+-- Room for one more chapter: free space (setting min_free), the manga limit (manga_cap) and RAM.
 local function roomFor(plugin, entry, i)
+    local ram = freeRam()
+    if ram and ram < MIN_FREE_RAM then
+        logger.info("LNReader: preload skipped, low RAM", math.floor(ram / 1048576), "MB")
+        return false
+    end
     local Storage = require("lnr/data/storage")
     local need = Storage.need(entry, entry.meta, { i })
     local free = Storage.free(entry.dir)
@@ -166,7 +181,7 @@ local function nextJob()
     end
     local i = Preload.plan(meta, at, count, Library.downloaded(entry))[1]
     if not i then return end
-    if not roomFor(plugin, entry, i) then return logger.info("LNReader: preload skipped, no room") end
+    if not roomFor(plugin, entry, i) then return logger.info("LNReader: preload skipped, no room") end -- next open retries
 
     local chapter = meta.chapters[i]
     local name = Library.mangaFileName(entry, i, chapter)

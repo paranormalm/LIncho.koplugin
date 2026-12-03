@@ -35,9 +35,11 @@ local span, gap, spread = Draw.span, Draw.gap, Draw.spread
 
 -- Portadas ya reducidas, para volver a una página sin decodificar otra vez (unas dos páginas).
 local covers = { kept = 20 }
+local cover_size -- { w, h } of the last cover slot drawn: the size a new download is prepared at
 
 -- Portada con marco fino; si no hay o no se puede leer, un recuadro con el icono de libros.
 local function coverBox(u, path, width, height)
+    cover_size = { w = width, h = height }
     local icon = Icons.new("library", math.min(u(24), math.floor(width / 2)), false, false, true) -- sin dim: aclara un cuadro blanco
     return Draw.coverBox(path, width, height, covers, icon)
 end
@@ -532,11 +534,15 @@ function Browser:loadNextCover()
     if UIManager:getTopmostVisibleWidget() ~= self then return self:scheduleCovers(1) end
 
     local url, headers, dir = cell.item.cover_url, cell.item.headers, coverCacheDir()
+    local size = cover_size
     Trapper:wrap(function()
         self.loading = true
         local completed, path = Trapper:dismissableRunInSubprocess(function()
             local data = Cover.download(url, headers)
-            return data and Cover.write(dir, md5(url), data, Library.writeFile) or ""
+            local saved = data and Cover.write(dir, md5(url), data, Library.writeFile)
+            -- decode + scale here, off the screen's time: drawing the cell then reads a small PNG
+            if saved and size then pcall(Draw.prepareCover, saved, size.w, size.h) end
+            return saved or ""
         end, nil, true)
         self.loading = false
         if self.closed then return end

@@ -70,6 +70,13 @@ function Timing.mem()
         if free then m.free = free / 1024 end
         if total then m.total = total / 1024 end
     end
+    -- KOReader's page cache (decoded pages/images): part of rss, kept up to its budget
+    local ok, used, max = pcall(function()
+        local DocCache = package.loaded["document/doccache"]
+        if not (DocCache and DocCache.cache and DocCache.cache.used_size) then return nil end
+        return DocCache.cache:used_size() / 1048576, (DocCache.size or 0) / 1048576
+    end)
+    if ok and used then m.cache, m.cache_max = used, max end
     return m
 end
 
@@ -77,6 +84,7 @@ local function memText(m)
     local parts = {}
     if m.rss then parts[#parts + 1] = string.format("KO %.0f MB", m.rss) end
     parts[#parts + 1] = string.format("Lua %.1f", m.lua)
+    if m.cache then parts[#parts + 1] = string.format("caché %.0f/%.0f", m.cache, m.cache_max or 0) end
     if m.free then parts[#parts + 1] = string.format("libre %.0f", m.free) end
     return table.concat(parts, ", ")
 end
@@ -216,6 +224,45 @@ end
 
 local function base(path)
     return path and tostring(path):match("([^/]+)$") or ""
+end
+
+-- "abrir libro" split in parts: o = pending.open (t, screens, handoff, ready), done = after the first paint.
+-- pantallas = our screens closing; cierre = KOReader closing the open book (+ its "Opening" message);
+-- abrir = until the reader is ready; 1ª pág = until the first page is on screen.
+local function openDetail(o, done)
+    local function gap(a, b) return (a and b) and time.to_ms(b - a) / 1000 or nil end
+    local parts = {}
+    local function add(label, s) if s then parts[#parts + 1] = string.format("%s %.2f", label, s) end end
+    add("pantallas", gap(o.t, o.screens))
+    add("cierre", gap(o.screens, o.handoff))
+    add("abrir", gap(o.handoff or o.t, o.ready))
+    add("1ª pág", gap(o.ready, done))
+    if #parts == 0 then return o.what end
+    return string.format("%s (%s s)", o.what or "", table.concat(parts, ", "))
+end
+
+-- After a book closes: is the memory given back? Line 1 = RAM when the close began; 5 s later the RAM
+-- again; then a full Lua collection (frees images still held by Lua objects) and the RAM after it.
+local AFTER_CLOSE_S = 5
+local close_seq = 0
+local function memAfterClose(before)
+    close_seq = close_seq + 1
+    local seq = close_seq
+    UIManager:scheduleIn(AFTER_CLOSE_S, function()
+        if seq ~= close_seq or not Timing.enabled() then return end -- another close came first
+        local later = Timing.mem()
+        local t = time.now()
+        collectgarbage("collect")
+        collectgarbage("collect") -- twice: the first only runs the finalizers
+        local gc_ms = since_ms(t)
+        local after = Timing.mem()
+        local function mb(m) return m.rss and string.format("%.0f", m.rss) or "?" end
+        local function cache(m) return m.cache and string.format("%.0f", m.cache) or "?" end
+        Timing.write("memoria tras cerrar", gc_ms, string.format(
+            "KO %s -> %s s después %s -> tras GC %s MB; caché %s -> %s -> %s MB; Lua %.1f -> %.1f -> %.1f",
+            mb(before), AFTER_CLOSE_S, mb(later), mb(after), cache(before), cache(later), cache(after),
+            before.lua, later.lua, after.lua))
+    end)
 end
 
 -- Page turns (main.lua PageUpdate / PosUpdate): from the event to the page on screen.
@@ -371,6 +418,15 @@ function Timing.start()
                 return string.format("%s (%d cap.)", m.title or "?", #(m.in_book or {}))
             end })
         wrap(Lifecycle, "actions/lifecycle", "onCloseDocument", "cerrar libro")
+        -- RAM at the start of the close (the book is still open), then memAfterClose
+        local closing = Lifecycle.onCloseDocument
+        Lifecycle.onCloseDocument = function(p, ...)
+            if Timing.enabled() and not (p and p.reloading_document) then
+                local mok, m = pcall(Timing.mem)
+                if mok then pcall(memAfterClose, m) end
+            end
+            return closing(p, ...)
+        end
 
         -- "Siguiente capítulo": from the action to the new chapter on screen (download included).
         local run = NextChapter.run
@@ -395,7 +451,13 @@ function Timing.start()
                 local o, n = pending.open, pending.next
                 pending.open, pending.next = nil, nil
                 if n and time.to_s(time.since(n.t)) > STALE_S then n = nil end
-                if o then afterPaint("abrir libro", o.t, o.what) end
+                if o then
+                    o.ready = time.now()
+                    UIManager:tickAfterNext(function()
+                        local done = time.now()
+                        Timing.write("abrir libro", time.to_ms(done - o.t), openDetail(o, done))
+                    end)
+                end
                 if n then afterPaint("siguiente capítulo", n.t, o and o.what) end
             end
             return unpack(res, 1, res.n)
@@ -405,6 +467,13 @@ function Timing.start()
     -- apart, so one module that fails to load does not stop the rest
     ok, err = pcall(wrapAll)
     if not ok then logger.warn("LNReader: timing install (all)", err) end
+    -- after wrapAll, so the marker itself is not wrapped and counted
+    pcall(function()
+        require("lnr/screens/common").phase = function(name)
+            local o = Timing.enabled() and pending.open
+            if o and (name == "screens" or name == "handoff") then o[name] = time.now() end
+        end
+    end)
     pcall(hookLogger)
     Timing.write("medición activa", 0)
 end

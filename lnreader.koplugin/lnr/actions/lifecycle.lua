@@ -45,6 +45,25 @@ function Lifecycle.onPreserveCurrentSession(plugin)
     plugin.reloading_document = true
 end
 
+-- A manga chapter closed: drop its decoded pages from KOReader's page cache (DocCache) at once.
+-- KOReader keeps every rendered page until that cache is full (its budget is ~40 % of the RAM free
+-- when KOReader started: on a 512 MB Kindle ~140 MB), also after the book is closed, and the next
+-- chapter never uses them: that is the RAM that grows while reading manga and is not given back.
+-- Each page is freed by the cache itself (its eviction frees the bitmap), no Lua GC needed.
+-- KOReader saved the last shown page to its disk cache before this event: reopening the chapter
+-- still shows it at once. Returns how many entries went (for the log / tests).
+function Lifecycle.dropPages(file)
+    local lru = require("document/doccache").cache
+    if not (file and lru and lru.pairs and lru.delete) then return 0 end
+    local needle = "|" .. file .. "|" -- every DocCache key of a document holds "|<its path>|"
+    local keys = {}
+    for key in lru:pairs() do -- collect first: deleting while walking the list breaks it
+        if type(key) == "string" and key:find(needle, 1, true) then keys[#keys + 1] = key end
+    end
+    for _i, key in ipairs(keys) do lru:delete(key) end
+    return #keys
+end
+
 function Lifecycle.onCloseDocument(plugin)
     if not plugin.reloading_document then pcall(Preload.closed) end
     local ok, err = pcall(function()
@@ -56,6 +75,10 @@ function Lifecycle.onCloseDocument(plugin)
         -- en este punto KOReader ya actualizó el historial: es seguro quitar la entrada
         if Settings.hidesHistory(plugin) then History.remove(path) end
         if plugin.reloading_document then return end
+        if chapter then -- manga chapter (not a novel book, not a reload: those reuse their pages)
+            local dok, derr = pcall(Lifecycle.dropPages, file)
+            if not dok then logger.warn("LNReader: drop cached pages", derr) end
+        end
         pcall(Strips.onClose, plugin, entry, chapter) -- saved by noteOpened below
         -- "leído hace…" y el último capítulo abierto (no cambia las marcas de leído)
         local noted, nerr = pcall(Progress.noteOpened, plugin, entry, chapter)
