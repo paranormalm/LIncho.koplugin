@@ -34,7 +34,7 @@ local halted   -- true after a failed chapter: nothing new until another chapter
 local generation = 0 -- changes on every open/close, so old timers do nothing
 
 local function stateDir()
-    return DataStorage:getDataDir() .. "/cache/lnreader/preload"
+    return DataStorage:getDataDir() .. "/cache/lectorincho/preload"
 end
 
 local function exists(path)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.97.0
+- Folders renamed to lectorincho (plugin, library, settings). Your novels and reading progress move by themselves on the first start.
+- If you have 0.96 or older, install lectorincho.koplugin by hand once (delete koreader/plugins/lnreader.koplugin first). Self-update works again after that.
+- MIT license.
+
 ## 0.96.1
 - Hold a title and pick "Buscar en todas las fuentes" to search every turned-on source of that type (manga or novels).
 - It ignores the "¿Dónde buscar?" ticks. Only sources turned off in Ajustes > Fuentes are skipped.

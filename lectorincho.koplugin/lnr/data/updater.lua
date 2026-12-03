@@ -11,8 +11,8 @@ local Updater = {}
 Updater.API = "https://api.github.com/repos/paranormalm/LIncho.koplugin/releases/latest"
 Updater.PAGE = "https://github.com/paranormalm/LIncho.koplugin/releases/latest"
 Updater.DOWNLOAD = "https://github.com/paranormalm/LIncho.koplugin/releases/download/"
-Updater.ASSET = "lnreader.koplugin.zip"
-Updater.FOLDER = "lnreader.koplugin"
+Updater.ASSET = "lectorincho.koplugin.zip"
+Updater.FOLDER = "lectorincho.koplugin"
 local MAX_BYTES = 10 * 1024 * 1024
 -- Archivos sin los que KOReader no podría cargar el plugin nuevo.
 local REQUIRED = { "_meta.lua", "main.lua", "lnr/version.lua" }

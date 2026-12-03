@@ -426,7 +426,7 @@ local function timingItems(plugin)
     local Timing = require("lnr/actions/timing")
     return {
         toggle(plugin, _("Guardar tiempos"), "timing_log", function(p) return p.settings:readSetting("timing_log") == true end,
-            _("Mide tiempos y memoria de todo el plugin. Encendido va un poco más lento; apagado no cuesta nada (al apagarlo, reinicia KOReader para quitarlo del todo). Archivo: koreader/lnreader-timing.log"),
+            _("Mide tiempos y memoria de todo el plugin. Encendido va un poco más lento; apagado no cuesta nada (al apagarlo, reinicia KOReader para quitarlo del todo). Archivo: koreader/lectorincho-timing.log"),
             function(on) if on then Timing.start() end end),
         { text = _("Enviar registro"), keep_menu_open = true,
             help_text = _("Sube el resumen y lo último del registro a bpa.st (caduca en 1 semana; quien tenga el enlace puede leerlo) y muestra un código para dárselo a Claude."),

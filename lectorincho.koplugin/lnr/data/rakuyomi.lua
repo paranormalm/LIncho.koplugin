@@ -12,7 +12,7 @@ local Bridge = {}
 
 Bridge.SOCKET = "/tmp/rakuyomi.sock"
 Bridge.PREFIX = "rky-"
-Bridge.CACHE = (os.getenv("TMPDIR") or "/tmp") .. "/lnreader-rakuyomi-search.json"
+Bridge.CACHE = (os.getenv("TMPDIR") or "/tmp") .. "/lectorincho-rakuyomi-search.json"
 
 Bridge.NOT_INSTALLED = _("Rakuyomi no está instalado.")
 Bridge.OFF = _("El puente con Rakuyomi está apagado (Ajustes > Fuentes > Rakuyomi).")

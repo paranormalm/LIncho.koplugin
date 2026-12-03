@@ -7,6 +7,14 @@ Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o má
 
 <p align="center"><img src="capturas/demo.gif" width="300" alt="LectorIncho en el Kindle"></p>
 
+> **English:** a [KOReader](https://koreader.rocks/) plugin to search, download and read light novels and manga
+> offline on a Kindle (tested on a Paperwhite 10). Chapters become EPUB books with reading progress, a library,
+> "continue reading" and self-update. Mostly Spanish sites, plus MangaDex, Weeb Central and Chikari in English,
+> and any manga source you have in [Rakuyomi](https://github.com/hanatsumi/rakuyomi).
+> Install: copy `lectorincho.koplugin` from [Releases](https://github.com/paranormalm/LIncho.koplugin/releases)
+> into `koreader/plugins/` and restart KOReader. The menus are in Spanish. MIT license.
+> Not related to the LNReader Android app (some novel sources are adapted from its plugins).
+
 ## Pantallas
 
 ### Inicio
@@ -101,8 +109,8 @@ Cada sitio se puede apagar o sacar de la búsqueda en **Ajustes > Fuentes**.
 NOVA está protegido por Cloudflare, que bloquea a lectores como el Kindle. Para usarlo hay que "prestarle" al Kindle el permiso de tu navegador:
 
 1. En la computadora, conectada al **mismo Wi-Fi** que el Kindle, abre novelasligeras.net y pasa la verificación.
-2. Exporta las cookies con la extensión **Get cookies.txt LOCALLY** y guarda el archivo como `koreader/lnreader/cookies/cookies.txt` en el Kindle.
-3. Copia el User-Agent de ese navegador (búscalo como "what is my user agent") en una sola línea, en `koreader/lnreader/cookies/user-agent.txt`.
+2. Exporta las cookies con la extensión **Get cookies.txt LOCALLY** y guarda el archivo como `koreader/lectorincho/cookies/cookies.txt` en el Kindle.
+3. Copia el User-Agent de ese navegador (búscalo como "what is my user agent") en una sola línea, en `koreader/lectorincho/cookies/user-agent.txt`.
 
 Solo funciona en ese Wi-Fi. Si NOVA deja de cargar (cambió tu internet o el sitio vuelve a pedir la verificación), repite la exportación.
 
@@ -120,8 +128,8 @@ LectorIncho no incluye código de Rakuyomi: solo le pide las cosas a Rakuyomi mi
 
 ## Instalar
 
-1. Descarga `lnreader.koplugin.zip` desde [Releases](https://github.com/paranormalm/LIncho.koplugin/releases).
-2. Descomprímelo y copia la carpeta `lnreader.koplugin` a `koreader/plugins/` en el Kindle.
+1. Descarga `lectorincho.koplugin.zip` desde [Releases](https://github.com/paranormalm/LIncho.koplugin/releases).
+2. Descomprímelo y copia la carpeta `lectorincho.koplugin` a `koreader/plugins/` en el Kindle.
    El nombre de la carpeta debe quedar igual, o KOReader no la carga.
 3. Reinicia KOReader.
 4. Ábrelo desde el menú de búsqueda (lupa) > **LectorIncho** > **Abrir LectorIncho**.
@@ -130,12 +138,16 @@ LectorIncho no incluye código de Rakuyomi: solo le pide las cosas a Rakuyomi mi
 
 En **Ajustes > App > Buscar actualizaciones**. Tus novelas, el progreso y los archivos `.sdr` no se tocan.
 
+Desde la versión 0.97.0 las carpetas se llaman `lectorincho` (antes `lnreader`). **Si tienes la 0.96 o anterior,
+instala a mano una vez** (como en [Instalar](#instalar)); luego la actualización automática vuelve a funcionar.
+LectorIncho cambia de nombre las carpetas viejas solo, con tus novelas y su progreso, y pide reiniciar KOReader.
+
 ## Problemas
 
 - **Un sitio no carga:** prueba **Ajustes > Fuentes > Probar fuentes**. Dice si es tu internet, el sitio caído o un cambio del sitio.
 - **Descargas lentas o libros grandes:** apaga **Ajustes > Novelas > Imágenes en capítulos** (las novelas se bajan sin imágenes).
 - **Publicidad del sitio en los capítulos** («Léelo en…», Discord, Patreon): activa **Ajustes > Novelas > Limpiar texto del sitio**; en **Frases a quitar…** puedes añadir las tuyas (una por línea).
-- **Va lento:** activa **Ajustes > App > Registro de tiempos** y comparte el archivo `lnreader-timing.log` al reportarlo.
+- **Va lento:** activa **Ajustes > App > Registro de tiempos** y comparte el archivo `lectorincho-timing.log` al reportarlo.
 
 Reporta problemas en [Issues](https://github.com/paranormalm/LIncho.koplugin/issues).
 
@@ -150,3 +162,7 @@ LectorIncho existe gracias a estos proyectos:
 - [Rakuyomi](https://github.com/hanatsumi/rakuyomi): se usa **solo como puente** para sus fuentes (no incluimos su código). También nos dio la idea del límite de espacio para manga.
 - [Mihon](https://github.com/mihonapp/mihon) (antes Tachiyomi): ideas para el filtro de grupos de traducción, los filtros y el orden de la biblioteca, y marcar una serie como terminada.
 - [apikomicreader.koplugin](https://github.com/ivo-hr/apikomicreader.koplugin): lo consultamos como referencia para elegir nuevas fuentes de manga.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).

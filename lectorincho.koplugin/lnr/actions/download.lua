@@ -92,7 +92,7 @@ end
 -- Guarda en la caché los bytes de una portada ya descargada. Devuelve la ruta o nil.
 function Download.cacheCover(plugin, meta, data)
     if not data then return nil end
-    local ok, path = pcall(Cover.write, DataStorage:getFullDataDir() .. "/cache/lnreader/covers",
+    local ok, path = pcall(Cover.write, DataStorage:getFullDataDir() .. "/cache/lectorincho/covers",
         Library.key(meta), data, Library.writeFile)
     if ok then return path end
     logger.warn("LNReader: no se guardó la portada en caché", path)
@@ -228,7 +228,7 @@ end
 
 -- Carpeta temporal de las imágenes del capítulo que se está bajando.
 function Download.pictureStage()
-    return DataStorage:getDataDir() .. "/cache/lnreader/pictures"
+    return DataStorage:getDataDir() .. "/cache/lectorincho/pictures"
 end
 
 -- Descarga y guarda capítulos. Corre dentro de la corrutina de Trapper.

@@ -54,7 +54,7 @@ local function reload(plugin, entry, key)
     end, nil, function(new_reader)
         if not built then
             -- the old book file was not replaced: it reopens where it was
-            return UI.notify(new_reader.lnreader or plugin, _("No se pudo actualizar el libro: ") .. tostring(berr))
+            return UI.notify(new_reader.lectorincho or new_reader.lnreader or plugin, _("No se pudo actualizar el libro: ") .. tostring(berr))
         end
         local index = indexOf(entry.meta.in_book, key)
         if index then NextChapter.jump(new_reader, index, #entry.meta.in_book) end

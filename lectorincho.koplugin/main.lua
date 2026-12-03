@@ -11,6 +11,7 @@ local Download = require("lnr/actions/download")
 local Groups = require("lnr/data/groups")
 local Library = require("lnr/data/library")
 local Lifecycle = require("lnr/actions/lifecycle")
+local Migrate = require("lnr/data/migrate")
 local Menu = require("lnr/screens/menu")
 local Novel = require("lnr/screens/novel")
 local Shelf = require("lnr/screens/shelf")
@@ -25,14 +26,22 @@ local shared_settings
 -- Los módulos de lnr/ reciben esta instancia como "plugin". Los métodos de abajo son solo
 -- los eventos de KOReader y lo que esos módulos usan de ella.
 local LNReader = WidgetContainer:extend{
-    name = "lnreader",
+    name = "lectorincho", -- KOReader replaces it with the folder name
     is_doc_only = false,
     MAX_BATCH = MAX_BATCH, -- screens/novel lo usa (descargar volumen)
 }
 
 function LNReader:init()
-    shared_settings = shared_settings or LuaSettings:open(DataStorage:getSettingsDir() .. "/lnreader.lua")
+    if not shared_settings then pcall(Migrate.settingsFile) end -- 0.97.0: settings/lnreader.lua -> lectorincho.lua
+    shared_settings = shared_settings or LuaSettings:open(DataStorage:getSettingsDir() .. "/lectorincho.lua")
     self.settings = shared_settings
+    -- 0.97.0: old "lnreader" folders -> "lectorincho" (file browser only, once per start)
+    local ok_m, restart = pcall(Migrate.run, self)
+    if ok_m and restart then
+        UIManager:nextTick(function()
+            UIManager:askForRestart(_("LectorIncho cambió de nombre de carpeta.\nReinicia KOReader ahora para terminar."))
+        end)
+    end
     require("lnr/data/sites").attach(self.settings)
     local S = require("lnr/data/settings"); S.covers_on = S.loadsCovers(self)
     pcall(require("sources/init").syncRakuyomi) -- saved list only, no waiting for Rakuyomi

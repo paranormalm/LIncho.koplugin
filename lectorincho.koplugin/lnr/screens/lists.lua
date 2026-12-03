@@ -52,7 +52,7 @@ local function pruneCoverCache()
     if cache_pruned then return end
     cache_pruned = true
     local ok, err = pcall(function()
-        local dir = require("datastorage"):getFullDataDir() .. "/cache/lnreader/covers"
+        local dir = require("datastorage"):getFullDataDir() .. "/cache/lectorincho/covers"
         Cover.prune(dir, CACHED_COVERS)
         Cover.prune(dir .. "/list", CACHED_COVERS)
         local Draw = require("lnr/screens/draw")

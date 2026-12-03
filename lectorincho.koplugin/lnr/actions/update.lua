@@ -17,7 +17,7 @@ local MAX_NOTES = 800 -- caracteres del changelog en el aviso
 
 function Update.install(plugin, release)
     Download.online(plugin, function()
-        local dir = DataStorage:getFullDataDir() .. "/cache/lnreader"
+        local dir = DataStorage:getFullDataDir() .. "/cache/lectorincho"
         local zip = dir .. "/update.zip"
         util.makePath(dir)
         local size, err, cancelled = Download.fetch(plugin, _("Descargando la versión ") .. release.version .. "…",

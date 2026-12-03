@@ -45,7 +45,7 @@ local function coverBox(u, path, width, height)
 end
 
 local function coverCacheDir()
-    return DataStorage:getFullDataDir() .. "/cache/lnreader/covers/list"
+    return DataStorage:getFullDataDir() .. "/cache/lectorincho/covers/list"
 end
 
 local function rule(u, width)

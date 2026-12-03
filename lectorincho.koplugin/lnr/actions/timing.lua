@@ -13,8 +13,8 @@ local Timing = {}
 local unpack = table.unpack or unpack -- LuaJIT (5.1) has no table.pack/unpack
 local function pack(...) return { n = select("#", ...), ... } end
 
-Timing.PATH = DataStorage:getDataDir() .. "/lnreader-timing.log"
-Timing.STATS = DataStorage:getDataDir() .. "/lnreader-timing.stats"
+Timing.PATH = DataStorage:getDataDir() .. "/lectorincho-timing.log"
+Timing.STATS = DataStorage:getDataDir() .. "/lectorincho-timing.stats"
 Timing.UPLOAD_BYTES = 140 * 1024 -- bpa.st refuses ~250 KB (its limit counts the highlighted page)
 local MAX_BYTES = 512 * 1024 -- then the old log becomes .old and a new one starts
 local STALE_S = 600 -- a "next chapter" start older than this is dropped (cancelled or failed)

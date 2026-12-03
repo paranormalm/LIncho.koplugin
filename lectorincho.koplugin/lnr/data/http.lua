@@ -12,16 +12,16 @@ local Http = {}
 Http.LIST_TOTAL = 60
 
 -- Cloudflare sites: cookies copied by hand from a desktop browser.
--- <data dir>/lnreader/cookies/cookies.txt  = "Get cookies.txt LOCALLY" export (Netscape format)
--- <data dir>/lnreader/cookies/user-agent.txt = that browser's User-Agent (one line)
+-- <data dir>/lectorincho/cookies/cookies.txt  = "Get cookies.txt LOCALLY" export (Netscape format)
+-- <data dir>/lectorincho/cookies/user-agent.txt = that browser's User-Agent (one line)
 -- Cloudflare only accepts cf_clearance with the same User-Agent and IP as the browser.
 local cookie_jar -- { {domain, sub, path, name, value}, ... }, ua; loaded once per process
 local cookie_ua
 
 local function cookieDir()
-    local ok, DataStorage = pcall(require, "datastorage")
+    local ok, Migrate = pcall(require, "lnr/data/migrate") -- needs KOReader's datastorage
     if not ok then return nil end
-    return DataStorage:getFullDataDir() .. "/lnreader/cookies"
+    return Migrate.dataDir() .. "/cookies"
 end
 
 local function loadCookies()

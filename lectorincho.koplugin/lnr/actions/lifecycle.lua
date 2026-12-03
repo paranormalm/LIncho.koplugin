@@ -126,7 +126,7 @@ function Lifecycle.dropPrefetch(plugin)
         plugin.settings:delSetting("prefetch")
         plugin.settings:flush()
     end
-    local dir = require("datastorage"):getDataDir() .. "/cache/lnreader/prefetch"
+    local dir = require("datastorage"):getDataDir() .. "/cache/lectorincho/prefetch"
     if require("libs/libkoreader-lfs").attributes(dir, "mode") == "directory" then
         local ok, err = pcall(require("ffi/util").purgeDir, dir)
         if not ok then logger.warn("LNReader: old background download folder", err) end

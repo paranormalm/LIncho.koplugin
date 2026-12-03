@@ -102,7 +102,7 @@ end
 -- and scaling it on a Kindle takes far longer than reading a ~30 KB PNG of the slot's size, and it
 -- ran again every time a screen was drawn once the cover left the small in-memory cache.
 -- Lists keep up to Draw.THUMBS_KEPT files (lnr/screens/lists prunes them once per session).
-Draw.THUMB_DIR = DataStorage:getFullDataDir() .. "/cache/lnreader/covers/thumbs"
+Draw.THUMB_DIR = DataStorage:getFullDataDir() .. "/cache/lectorincho/covers/thumbs"
 Draw.THUMBS_KEPT = 300
 
 -- Same file (path, date, size) at the same size = same key; a changed file gets a new one.
