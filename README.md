@@ -5,33 +5,88 @@ Busca en sitios en español, descarga capítulos y los arma como libros para lee
 
 Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o más nuevo.
 
-## Capturas
+<p align="center"><img src="capturas/demo.gif" width="300" alt="LectorIncho en el Kindle"></p>
 
-<p align="center">
-  <img src="capturas/1-inicio.png" width="24%" alt="Inicio">
-  <img src="capturas/2-populares.png" width="24%" alt="Populares">
-  <img src="capturas/3-detalles.png" width="24%" alt="Detalles de la novela">
-  <img src="capturas/4-capitulos.png" width="24%" alt="Capítulos">
-</p>
-<p align="center">
-  <img src="capturas/5-lectura.png" width="24%" alt="Leyendo un capítulo">
-  <img src="capturas/6-biblioteca.png" width="24%" alt="Biblioteca">
-  <img src="capturas/7-manga.png" width="24%" alt="Manga populares">
-  <img src="capturas/8-ajustes.png" width="24%" alt="Configuración">
-</p>
+## Pantallas
 
-Inicio · Populares · Detalles · Capítulos · Lectura · Biblioteca · Manga · Configuración
+### Inicio
 
-## Qué hace
+<img src="capturas/1-inicio.png" width="200" align="right" alt="Inicio">
 
-- **Buscar** en varios sitios a la vez, o ver los populares de cada uno.
-- **Descargar** capítulos (siguientes 5/10/20 o un rango) y leerlos como un libro EPUB, con negritas, cursivas e imágenes.
-- **Biblioteca** con portadas, progreso de lectura y "leído hace…".
-- **Seguir leyendo** desde el inicio: si terminaste los capítulos descargados, baja los siguientes y abre ahí.
-- **Capítulos nuevos**: revisa toda la biblioteca de una vez.
-- **Manga**: un archivo `.cbz` por capítulo, con precarga opcional mientras lees.
-- **Almacenamiento**: muestra el espacio usado, borra restos y puede poner un límite al manga.
-- **Se actualiza solo** desde GitHub.
+- **Continuar leyendo**: la última novela con su portada y progreso. Un toque y sigue donde quedaste; si ya leíste todo lo descargado, baja los capítulos siguientes y abre ahí.
+- Cambia entre **Novelas** y **Manga**.
+- **Buscar** en varios sitios a la vez (el embudo elige en cuáles).
+- Accesos a **Biblioteca**, **Populares** y **Configuración**.
+
+<br clear="right">
+
+### Populares
+
+<img src="capturas/2-populares.png" width="200" align="right" alt="Populares">
+
+- Lo más leído de cada sitio, con portadas.
+- Toca el título de arriba para cambiar de sitio.
+- Mantén pulsado un título para buscarlo en otros sitios o copiarlo.
+
+<br clear="right">
+
+### Detalles de la novela
+
+<img src="capturas/3-detalles.png" width="200" align="right" alt="Detalles">
+
+- Portada, autor, estado, géneros y descripción.
+- **Guardar** la agrega a tu biblioteca.
+- **Leer** pregunta cuántos capítulos bajar (siguientes 5/10/20 o un rango) y abre el libro.
+
+<br clear="right">
+
+### Capítulos
+
+<img src="capturas/4-capitulos.png" width="200" align="right" alt="Capítulos">
+
+- Todos los capítulos, con marcas de **leído**, **abierto** y **descargado**.
+- **Actualizar** busca capítulos nuevos, **Descargar** baja los que elijas, **Marcar** los da por leídos o no leídos y **Eliminar** borra los descargados que elijas.
+
+<br clear="right">
+
+### Lectura
+
+<img src="capturas/5-lectura.png" width="200" align="right" alt="Lectura">
+
+- Los capítulos se arman como un libro EPUB, con negritas, cursivas e imágenes, para leer sin conexión.
+- Tu progreso marca los capítulos leídos al cerrar el libro.
+
+<br clear="right">
+
+### Biblioteca
+
+<img src="capturas/6-biblioteca.png" width="200" align="right" alt="Biblioteca">
+
+- Tus novelas y mangas guardados, con portada y capítulos descargados.
+- El botón de flechas revisa **capítulos nuevos** en toda la biblioteca de una vez.
+- Filtros y orden: por nombre, recientes o con nuevos.
+
+<br clear="right">
+
+### Manga
+
+<img src="capturas/7-manga.png" width="200" align="right" alt="Manga">
+
+- Lo mismo para manga: buscar, populares, biblioteca.
+- Un archivo `.cbz` por capítulo, con **precarga** opcional del siguiente mientras lees.
+
+<br clear="right">
+
+### Configuración
+
+<img src="capturas/8-ajustes.png" width="200" align="right" alt="Configuración">
+
+- Opciones de **Novelas**, **Manga** y **Lectura**.
+- **Fuentes**: enciende o apaga cada sitio.
+- **Almacenamiento**: espacio usado, borrar restos y límite para el manga.
+- **App**: versión; el plugin **se actualiza solo** desde GitHub.
+
+<br clear="right">
 
 ## Sitios
 
