@@ -1,4 +1,4 @@
--- Escribe los capítulos como .epub, .html o .txt
+-- Escribe los capítulos como .epub
 local ffiUtil = require("ffi/util")
 local Pictures = require("lnr/data/pictures")
 local Text = require("lnr/data/text")
@@ -87,22 +87,6 @@ local function chapterBody(ch, md, picture)
         end
     end
     return table.concat(out, "\n")
-end
-
-local function chapterText(ch, md)
-    local title, blocks, volname = chapterParts(ch, md)
-    local out = { Text.plain(title) }
-    if volname then out[#out + 1] = Text.plain(volname) end
-    for _, b in ipairs(blocks) do
-        if b.kind == "p" then out[#out + 1] = Text.plain(b.html)
-        elseif b.kind == "hr" then out[#out + 1] = "* * *"
-        elseif b.kind == "box" then -- TXT: sin recuadro; las líneas de la ventana van juntas
-            local lines = {}
-            for _, h in ipairs(b.items) do lines[#lines + 1] = Text.plain(h) end
-            out[#out + 1] = table.concat(lines, "\n")
-        end
-    end
-    return table.concat(out, "\n\n")
 end
 
 local function xhtml(title, body)
@@ -197,40 +181,13 @@ local function writeEpub(path, meta, chapters)
     return true
 end
 
-local function writePlain(path, meta, chapters, format)
-    local parts = {}
-    for i, ch in ipairs(chapters) do
-        if format == "html" then
-            -- the .html sits in the novel folder: pictures are linked from chapters/<md5>.img/
-            parts[i] = chapterBody(ch, meta.markdown, function(_n, pic)
-                return pic.path:match("chapters/[^/]+/[^/]+$")
-            end)
-        else
-            parts[i] = chapterText(ch, meta.markdown)
-        end
-    end
-    local data = table.concat(parts, "\n\n")
-    if format == "html" then data = xhtml(meta.title, data) end
-    local f, err = io.open(path, "wb")
-    if not f then return false, err end
-    local ok, werr = f:write(data)
-    local closed, cerr = f:close()
-    if not ok or not closed then return false, werr or cerr end
-    return true
-end
-
 Book.chapterBody = chapterBody -- para las pruebas
-Book.chapterText = chapterText
 
 -- Escribe a un temporal y renombra, para no dejar archivos a medias.
-function Book.write(path, format, meta, chapters)
+-- Siempre EPUB (TXT/HTML quitados en 0.85.0); `_format` queda por compatibilidad.
+function Book.write(path, _format, meta, chapters)
     local tmp = path .. ".tmp"
-    local ok, err
-    if format == "epub" then
-        ok, err = writeEpub(tmp, meta, chapters)
-    else
-        ok, err = writePlain(tmp, meta, chapters, format)
-    end
+    local ok, err = writeEpub(tmp, meta, chapters)
     if ok then
         local f = io.open(tmp, "r+b")
         if f then

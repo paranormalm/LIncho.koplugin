@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.86.0
+- A chapter you mark as read by hand stays read when you close the book, even if it is after
+  where you stopped reading (before, closing the book unmarked it). Marking it unread by hand
+  removes this. Other chapters still follow your reading position.
+
+## 0.85.0
+- Books are always EPUB. The "Formato del libro" setting (EPUB/HTML/TXT) is gone:
+  HTML and TXT lost italics/bold, pictures and status boxes (TXT), and their chapter list
+  did not match, so read marks and "last chapter" were not saved.
+- Old .html/.txt books still open; the next download turns them into an EPUB
+  (it warns first: that book's position and bookmarks are lost).
+
 ## 0.84.0
 - Registro de tiempos, much more complete (Configuración > App > Registro de tiempos):
   when on, it measures every plugin function (calls, time, memory), RAM on every line

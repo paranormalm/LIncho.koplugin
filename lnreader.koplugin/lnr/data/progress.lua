@@ -228,6 +228,7 @@ end
 -- Read marks from the reading position (setting mark_read): in the open book, chapters
 -- before the current one are read and the rest unread (a TOC peek ahead is undone on the
 -- next close); closed on the last page = all read. Only chapters of meta.in_book change.
+-- A chapter marked read by hand (`hand_read`, Progress.setRead) is never unmarked here.
 local function markFromPosition(plugin, entry, index)
     local keys = entry.meta.in_book
     local at_end = Progress.isAtEnd(plugin)
@@ -235,6 +236,7 @@ local function markFromPosition(plugin, entry, index)
     for i, key in ipairs(keys) do read[key] = at_end or i < index end
     for _, ch in ipairs(entry.meta.chapters) do
         local mark = read[Library.chapterKey(ch)]
+        if mark == false and ch.hand_read then mark = true end
         if mark ~= nil then ch.read = mark or nil end
     end
 end
@@ -335,8 +337,10 @@ function Progress.setRead(meta, first, last, read)
     local changed = 0
     for i = math.max(1, first), math.min(last, #meta.chapters) do
         local ch = meta.chapters[i]
-        if (ch.read == true) ~= (read == true) then
+        local hand = read and true or nil -- closing the book keeps it (markFromPosition)
+        if (ch.read == true) ~= (read == true) or ch.hand_read ~= hand then
             ch.read = read and true or nil
+            ch.hand_read = hand
             changed = changed + 1
         end
     end

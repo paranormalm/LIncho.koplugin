@@ -1,4 +1,4 @@
--- Plugin settings: library location, output format, post-read behavior, history hiding.
+-- Plugin settings: library location, post-read behavior, history hiding.
 local DataStorage = require("datastorage")
 local _ = require("gettext")
 
@@ -17,8 +17,10 @@ function Settings.libraryDir(plugin)
         or (DataStorage:getFullDataDir() .. "/lnreader")
 end
 
-function Settings.format(plugin)
-    return plugin.settings:readSetting("format") or "epub"
+-- Books are always EPUB (0.85.0): TXT/HTML lost the chapter list (no read marks or last chapter).
+-- An old saved "format" value is ignored; old .txt/.html books turn into EPUB on their next rebuild.
+function Settings.format(_plugin)
+    return "epub"
 end
 
 function Settings.afterRead(plugin)

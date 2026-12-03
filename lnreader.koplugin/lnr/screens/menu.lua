@@ -17,8 +17,6 @@ local UIManager = require("ui/uimanager")
 local REPO = require("lnr/data/updater").PAGE:match("github%.com/([^/]+/[^/]+)")
 local sources = require("sources/init")
 
-local FORMATS = { "epub", "html", "txt" }
-
 local Menu = {}
 
 function Menu.askLibraryDir(plugin)
@@ -271,11 +269,7 @@ end
 
 -- Ajustes > Novelas: settings used only for novels.
 local function novelItems(plugin)
-    local formats = {}
-    for i, f in ipairs(FORMATS) do formats[i] = { f, f:upper() } end
     return {
-        choice(plugin, _("Formato del libro"), "format", formats, Settings.format,
-            function(v) return v:upper() end),
         readChaptersItem(plugin, false),
     }
 end
@@ -472,7 +466,7 @@ function Menu.settingsItems(plugin, on_change)
     -- icon and detail_func: only the settings screen (tiles) uses them; the KOReader menu ignores them.
     return {
         { text = _("Novelas"), icon = "novel", sub_item_table = novelItems(plugin),
-            detail_func = function() return _("Formato y descargas") end },
+            detail_func = function() return _("Descargas") end },
         { text = _("Manga"), icon = "manga", sub_item_table = mangaItems(plugin),
             detail_func = function() return _("Páginas y tiras") end },
         { text = _("Lectura"), icon = "bookmark", sub_item_table = readingItems(plugin),
