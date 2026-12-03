@@ -200,7 +200,8 @@ function NextChapter.manga(plugin, entry, current, source, turned, back)
     end
     if Library.hasChapter(entry, target) then
         quiet()
-        return UI.open(plugin, Library.chapterFile(entry, target))
+        -- going back keeps the page save: the chapter we leave (at its page 1) is the next "Siguiente"
+        return UI.open(plugin, Library.chapterFile(entry, target), { quick = true, skip_page = not back })
     end
     if not source then landing = nil return UI.notify(plugin, _("La fuente de esta novela no está instalada")) end
     -- the usual download of one tapped chapter (it offers to open it at the end; `turned` opens it)

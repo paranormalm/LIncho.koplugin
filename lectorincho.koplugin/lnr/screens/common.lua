@@ -81,7 +81,38 @@ end
 -- Set by the timing log (lnr/actions/timing) while it is on: UI.phase(name) marks a step of UI.open.
 UI.phase = nil
 
-function UI.open(plugin, path)
+-- opts.quick (manga "Siguiente" from the reader): KOReader switches without its "Opening" message
+-- (seamless) and the first page gets one full e-ink refresh; opts.skip_page also skips DocCache:serialize
+-- (saves the last page to disk for a fast reopen: useless for a finished chapter, slow on the Kindle).
+local function quickSwitch(reader, path, skip_page)
+    local DocCache = require("document/doccache")
+    local serialize = DocCache.serialize
+    if skip_page then DocCache.serialize = function() end end
+    local ok, err = pcall(reader.switchDocument, reader, path, true, function()
+        UIManager:setDirty(nil, "full")
+    end)
+    DocCache.serialize = serialize
+    if not ok then error(err) end
+end
+
+-- Zen-pm stops its backend on every CloseWidget (shell calls + a fixed 0.8 s sleep), meant for KOReader's
+-- exit: ~1 s per book switch on a PW4. Our opens are not an exit: skip it on the closing screen only for
+-- this call, then put it back (a deferred close, e.g. KOReader's "restore metadata?" box, runs it as usual).
+local function withoutZenpmClose(ui, fn)
+    local skipped = {}
+    for _, m in ipairs(type(ui) == "table" and ui or {}) do
+        if type(m) == "table" and type(m.name) == "string" and m.name:match("zenpm$")
+                and rawget(m, "onCloseWidget") == nil and m.onCloseWidget ~= nil then
+            m.onCloseWidget = function() end
+            skipped[#skipped + 1] = m
+        end
+    end
+    local ok, err = pcall(fn)
+    for _, m in ipairs(skipped) do m.onCloseWidget = nil end
+    if not ok then error(err) end
+end
+
+function UI.open(plugin, path, opts)
     local phase = UI.phase
     require("lnr/screens/goback").opening(plugin, path) -- before the screens close
     UI.closeAll(plugin)
@@ -94,7 +125,14 @@ function UI.open(plugin, path)
     end
     if phase then pcall(phase, "screens") end
     -- from the reader this closes the open book first (KOReader's switchDocument), all before it returns
-    filemanagerutil.openFile(plugin.ui, path, nil, true)
+    local doc = plugin.ui and plugin.ui.document
+    withoutZenpmClose(plugin.ui, function()
+        if opts and opts.quick and doc and doc.file ~= path and plugin.ui.switchDocument then
+            quickSwitch(plugin.ui, path, opts.skip_page)
+        else
+            filemanagerutil.openFile(plugin.ui, path, nil, true)
+        end
+    end)
     if phase then pcall(phase, "handoff") end
 end
 
