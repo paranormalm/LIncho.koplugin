@@ -229,6 +229,56 @@ end
 -- "abrir libro" split in parts: o = pending.open (t, screens, handoff, ready), done = after the first paint.
 -- pantallas = our screens closing; cierre = KOReader closing the open book (+ its "Opening" message);
 -- abrir = until the reader is ready; 1ª pág = until the first page is on screen.
+-- Inside "cierre" (between UI.open's "screens" and "handoff"): time KOReader's own steps and each
+-- reader module's close handlers (other plugins too: Zen-os, PanelsPlus, Statistics).
+local function inSwitch()
+    local o = Timing.enabled() and pending.open
+    return o and o.parts and not o.handoff and o
+end
+local function timed(obj, key, label)
+    local orig = obj and obj[key]
+    if type(orig) ~= "function" then return end
+    obj[key] = function(...)
+        local o = inSwitch()
+        if not o then return orig(...) end
+        local t0 = time.now()
+        local res = pack(orig(...))
+        local l = type(label) == "function" and label(...) or label
+        if l then o.parts[#o.parts + 1] = { l, time.to_ms(time.now() - t0) } end
+        return unpack(res, 1, res.n)
+    end
+end
+local function watchSwitch()
+    local ReaderUI = require("apps/reader/readerui")
+    timed(ReaderUI, "saveSettings", "guardar .sdr")
+    timed(require("document/doccache"), "serialize", "guardar página")
+    timed(ReaderUI, "closeDocument", "cerrar archivo")
+    timed(UIManager, "broadcastEvent", function(_, ev)
+        return ev and ev.handler == "onShowingReader" and "avisar abrir" or nil
+    end)
+    timed(UIManager, "forceRePaint", "pintar aviso")
+    timed(require("pluginloader"), "finalize", "plugins finalize")
+    timed(require("apps/filemanager/filemanager"), "onClose", "cerrar explorador")
+    timed(UIManager, "close", function(_, w)
+        return w and w == (plugin_ref and plugin_ref.ui) and "quitar pantalla" or nil
+    end)
+end
+local watched = setmetatable({}, { __mode = "k" })
+local function watchModules()
+    local ui = plugin_ref and plugin_ref.ui
+    if not ui or watched[ui] then return end
+    watched[ui] = true
+    -- every event each module gets (deep work inside a plugin counts for that plugin), and the totals
+    local function byEvent(prefix)
+        return function(_, ev) return prefix .. "." .. tostring(ev and ev.handler or "?"):gsub("^on", "") end
+    end
+    for _, m in ipairs(ui) do
+        timed(m, "handleEvent", byEvent(m.name or "?"))
+        if type(m.onClose) == "function" then timed(m, "onClose", (m.name or "?") .. ".Close") end
+    end
+    timed(ui, "handleEvent", byEvent("total"))
+end
+
 local function openDetail(o, done)
     local function gap(a, b) return (a and b) and time.to_ms(b - a) / 1000 or nil end
     local parts = {}
@@ -238,6 +288,12 @@ local function openDetail(o, done)
     add("abrir", gap(o.handoff or o.t, o.ready))
     add("1ª pág", gap(o.ready, done))
     if #parts == 0 then return o.what end
+    -- "cierre" split (switchParts): KOReader steps and each slow plugin, in seconds
+    local inner = {}
+    for _, p in ipairs(o.parts or {}) do
+        if p[2] >= 15 then inner[#inner + 1] = string.format("%s %.2f", p[1], p[2] / 1000) end
+    end
+    if #inner > 0 then parts[#parts + 1] = "cierre: " .. table.concat(inner, ", ") end
     return string.format("%s (%s s)", o.what or "", table.concat(parts, ", "))
 end
 
@@ -472,8 +528,13 @@ function Timing.start()
         require("lnr/screens/common").phase = function(name)
             local o = Timing.enabled() and pending.open
             if o and (name == "screens" or name == "handoff") then o[name] = time.now() end
+            if o and name == "screens" then
+                o.parts = {}
+                pcall(watchModules)
+            end
         end
     end)
+    pcall(watchSwitch)
     pcall(hookLogger)
     Timing.write("medición activa", 0)
 end

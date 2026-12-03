@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.97.2
+- Manga: pasar al siguiente capítulo es unas 2 veces más rápido (en un Kindle PW4, de ~5 s a ~2.5 s). Si tienes Zen-pm, ya no frena la apertura de libros desde LectorIncho.
+
 ## 0.97.1
 - Populares: si una fuente falla (por ejemplo NOVA con error 403), al cerrar el aviso se abre la lista de fuentes para elegir otra.
 
