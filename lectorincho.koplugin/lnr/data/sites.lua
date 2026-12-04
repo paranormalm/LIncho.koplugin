@@ -124,4 +124,22 @@ function Sites.setSuwayomiList(list)
     settings:flush()
 end
 
+-- Site accounts (AO3): "accounts" = { [key] = { user, pass } }. The password is plain text in the
+-- settings file (as in the Z-Library plugin): only for re-login when the site forgets the session.
+function Sites.account(key)
+    local all = settings and settings:readSetting("accounts")
+    local one = type(all) == "table" and all[key]
+    if type(one) ~= "table" or type(one.user) ~= "string" or one.user == "" then return nil end
+    return one.user, type(one.pass) == "string" and one.pass or ""
+end
+
+function Sites.setAccount(key, user, pass)
+    if not settings then return end
+    local all = settings:readSetting("accounts")
+    if type(all) ~= "table" then all = {} end
+    all[key] = user and { user = user, pass = pass or "" } or nil
+    settings:saveSetting("accounts", all)
+    settings:flush()
+end
+
 return Sites

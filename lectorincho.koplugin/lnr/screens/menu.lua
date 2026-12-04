@@ -69,6 +69,79 @@ end
 
 -- One source: on/off, include in search, address (only sources with `site`).
 -- Nothing here deletes books: turning off only hides the source from the picker and menus.
+-- AO3 account (lnr/data/ao3), like the Z-Library plugin: checked once with AO3; a wrong password
+-- is not saved; if AO3 can't be reached the account is saved unchecked. Both AO3 sources share it.
+local function ao3Login(plugin, user)
+    local Ao3 = require("lnr/data/ao3")
+    local MultiInputDialog = require("ui/widget/multiinputdialog")
+    local dialog
+    dialog = MultiInputDialog:new{
+        title = _("Cuenta de AO3"),
+        fields = {
+            { text = user or "", hint = _("Usuario o correo") },
+            { text = "", hint = _("Contraseña"), text_type = "password" },
+        },
+        buttons = {{
+            { text = _("Cancelar"), id = "close", callback = function() UIManager:close(dialog) end },
+            { text = _("Iniciar sesión"), is_enter_default = true, callback = function()
+                local fields = dialog:getFields()
+                local name = tostring(fields[1] or ""):match("^%s*(.-)%s*$")
+                local pass = tostring(fields[2] or "")
+                if name == "" or pass == "" then return UI.notify(plugin, _("Escribe el usuario y la contraseña")) end
+                UIManager:close(dialog)
+                local Download = require("lnr/actions/download")
+                Download.online(plugin, function()
+                    local res, err, cancelled = Download.fetch(plugin, _("Iniciando sesión en AO3…"), function()
+                        local ok, e, rejected = Ao3.login(name, pass)
+                        return { ok = ok == true, err = e, rejected = rejected == true }
+                    end)
+                    if cancelled then return end
+                    if res and res.ok then
+                        Sites.setAccount(Ao3.KEY, name, pass)
+                        return UI.notify(plugin, _("Sesión iniciada en AO3 como ") .. name)
+                    end
+                    if res and res.rejected then return UI.notify(plugin, _("AO3 no aceptó el usuario o la contraseña. No se guardó nada.")) end
+                    Sites.setAccount(Ao3.KEY, name, pass)
+                    UI.notify(plugin, _("AO3 no respondió, así que no se pudo comprobar la cuenta. Se guardó y se usará al abrir una obra solo para usuarios.")
+                        .. "\n\n" .. Health.strip(tostring(res and res.err or err)))
+                end)
+            end },
+        }},
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
+local function ao3AccountItem(plugin)
+    local Ao3 = require("lnr/data/ao3")
+    return {
+        text_func = function() return _("Cuenta: ") .. (Ao3.user() or _("sin cuenta")) end,
+        keep_menu_open = true,
+        help_text = _("Para leer obras de AO3 solo para usuarios. La contraseña se guarda en el Kindle (en Ajustes de KOReader) para volver a entrar cuando AO3 cierre la sesión."),
+        callback = function()
+            local user = Ao3.user()
+            if not user then return ao3Login(plugin) end
+            local dialog
+            dialog = require("ui/widget/buttondialog"):new{
+                title = _("Cuenta de AO3: ") .. user,
+                buttons = {{
+                    { text = _("Cancelar"), callback = function() UIManager:close(dialog) end },
+                    { text = _("Cambiar"), callback = function()
+                        UIManager:close(dialog)
+                        ao3Login(plugin, user)
+                    end },
+                    { text = _("Cerrar sesión"), callback = function()
+                        UIManager:close(dialog)
+                        Ao3.forget()
+                        UI.notify(plugin, _("Sesión de AO3 cerrada. Se borró la contraseña guardada."))
+                    end },
+                }},
+            }
+            UIManager:show(dialog)
+        end,
+    }
+end
+
 local function sourceItems(plugin, source, on_change)
     local items = {
         {
@@ -108,6 +181,7 @@ local function sourceItems(plugin, source, on_change)
             end, source)
         end,
     }
+    if source.account == "ao3" then items[#items + 1] = ao3AccountItem(plugin) end
     if not source.site then
         items[#items + 1] = test
         return items

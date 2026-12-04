@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.99.0
+- Nuevo: AO3 (Archive of Our Own), obras en español e inglés, con cuenta opcional (Ajustes > Fuentes > Novelas > AO3 > Cuenta) para leer obras solo para usuarios.
+
 ## 0.98.0
 - Nuevo: fuentes de un servidor Suwayomi en tu PC (Ajustes > Fuentes > Suwayomi): su biblioteca y todas sus fuentes de manga.
 - Nuevo: «Probar esta fuente» en el menú de cada fuente.
