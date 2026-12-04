@@ -69,18 +69,53 @@ local function rakuyomiSource(id, name)
     return source
 end
 
--- Rebuilds the Rakuyomi part of the list from the saved list (no network).
+-- Suwayomi server (lnr/data/suwayomi): "Biblioteca" + one source per installed extension source,
+-- only while an address is set. sources.get still finds them when off (they answer "off").
+local swy = {} -- id -> wrapped source
+
+local function suwayomiSource(id, name, lang)
+    local Bridge = require("lnr/data/suwayomi")
+    local sid = Bridge.fromId(id)
+    if not sid and id ~= Bridge.LIBRARY then return nil end
+    name = name or sid or ""
+    local made = swy[id]
+    if made and made.sw_name == name then return made end
+    local ok, impl = pcall(function() return require("sources/suwayomi").new(sid, name, lang) end)
+    local source = ok and Source.wrap(impl)
+    if not source then logger.warn("LNReader: fuente de Suwayomi ignorada", id); return nil end
+    source.sw_name = name
+    swy[id] = source
+    return source
+end
+
+-- Rebuilds the Rakuyomi and Suwayomi part of the list from the saved lists (no network).
 function sources.syncRakuyomi()
     for i = #sources, fixed + 1, -1 do sources[i] = nil end
-    if not Sites.bridge() or not require("lnr/data/rakuyomi").installed() then return end
-    for _i, item in ipairs(Sites.rakuyomiList()) do
-        local source = type(item) == "table" and rakuyomiSource(item.id, item.name)
-        if source and not by_id[source.id] then sources[#sources + 1] = source end
+    if Sites.bridge() and require("lnr/data/rakuyomi").installed() then
+        for _i, item in ipairs(Sites.rakuyomiList()) do
+            local source = type(item) == "table" and rakuyomiSource(item.id, item.name)
+            if source and not by_id[source.id] then sources[#sources + 1] = source end
+        end
+    end
+    if Sites.suwayomi() then
+        local library = suwayomiSource(require("lnr/data/suwayomi").LIBRARY)
+        if library then sources[#sources + 1] = library end
+        for _i, item in ipairs(Sites.suwayomiList()) do
+            local source = type(item) == "table" and suwayomiSource(item.id, item.name, item.lang)
+            if source and not by_id[source.id] then sources[#sources + 1] = source end
+        end
     end
 end
+sources.syncBridges = sources.syncRakuyomi
 
 function sources.get(id)
     if by_id[id] then return by_id[id] end
+    if type(id) == "string" and id:sub(1, 4) == "swy-" then
+        for _i, item in ipairs(Sites.suwayomiList()) do
+            if type(item) == "table" and item.id == id then return suwayomiSource(id, item.name, item.lang) end
+        end
+        return suwayomiSource(id)
+    end
     if type(id) ~= "string" or id:sub(1, 4) ~= "rky-" then return nil end
     for _i, item in ipairs(Sites.rakuyomiList()) do
         if type(item) == "table" and item.id == id then return rakuyomiSource(id, item.name) end

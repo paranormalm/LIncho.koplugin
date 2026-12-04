@@ -96,7 +96,22 @@ local function sourceItems(plugin, source, on_change)
             end,
         },
     }
-    if not source.site then return items end
+    local test = {
+        text = _("Probar esta fuente"),
+        keep_menu_open = true,
+        help_text = _("Carga la lista, una novela y un capítulo de esta fuente. No guarda nada."),
+        callback = function()
+            require("lnr/actions/sitecheck").run(plugin, function(report)
+                local row = report.rows[1]
+                if not row then return UI.notify(plugin, _("Prueba cancelada")) end
+                UI.notify(plugin, row.name .. "\n\n" .. row.text)
+            end, source)
+        end,
+    }
+    if not source.site then
+        items[#items + 1] = test
+        return items
+    end
     items[#items + 1] = {
         text_func = function() return _("Dirección: ") .. source.address():gsub("^https?://", "") end,
         keep_menu_open = true,
@@ -118,6 +133,7 @@ local function sourceItems(plugin, source, on_change)
             UI.notify(plugin, _("Dirección original: ") .. source.site)
         end,
     }
+    items[#items + 1] = test
     return items
 end
 
@@ -183,11 +199,79 @@ local function rakuyomiItems(plugin, on_change)
     return items
 end
 
+-- Suwayomi group: the server address (empty = off) and its sources. Turning it off only hides
+-- them: manga already downloaded, progress and .sdr files stay.
+local function suwayomiItems(plugin, on_change)
+    local Bridge = require("lnr/data/suwayomi")
+    local function done(list, err, prefix)
+        sources.syncRakuyomi()
+        if on_change then on_change() end
+        if not list then return UI.notify(plugin, prefix .. "\n\n" .. tostring(err)) end
+        UI.notify(plugin, string.format(_("%d fuentes de Suwayomi. Cierra y vuelve a abrir Ajustes para verlas."), #list))
+    end
+    local items = {
+        {
+            text_func = function()
+                local b = Sites.suwayomi()
+                return _("Servidor: ") .. (b and Bridge.shown(b) or _("ninguno"))
+            end,
+            keep_menu_open = true,
+            help_text = _("Dirección del PC con Suwayomi en tu Wi-Fi, por ejemplo 192.168.1.10:4567 (no sirve 127.0.0.1). Con usuario: usuario:clave@192.168.1.10:4567. Déjala vacía para apagarlo."),
+            callback = function()
+                UI.ask(plugin, _("Dirección de Suwayomi"), Sites.suwayomi() or "", function(text)
+                    if tostring(text or ""):match("^%s*$") then
+                        if Sites.suwayomi() then
+                            local others = 0
+                            for _j, s in ipairs(Sites.enabledList(sources)) do
+                                if not s.suwayomi then others = others + 1 end
+                            end
+                            if others == 0 then return UI.notify(plugin, _("Debe quedar al menos una fuente activa")) end
+                        end
+                        Sites.setSuwayomi(nil)
+                        sources.syncRakuyomi()
+                        if on_change then on_change() end
+                        return UI.notify(plugin, _("Suwayomi apagado. Los capítulos ya descargados se quedan en tu biblioteca."))
+                    end
+                    local b = Bridge.normalize(text)
+                    if not b then return UI.notify(plugin, _("Esa dirección no es válida")) end
+                    require("lnr/actions/download").online(plugin, function()
+                        local list, err = Bridge.refresh(b)
+                        done(list, err, _("Suwayomi no respondió (no se guardó la dirección):"))
+                    end)
+                end)
+            end,
+        },
+        {
+            text = _("Actualizar lista de Suwayomi"),
+            keep_menu_open = true,
+            enabled_func = function() return Sites.suwayomi() ~= nil end,
+            callback = function()
+                if not Sites.suwayomi() then return end
+                require("lnr/actions/download").online(plugin, function()
+                    local list, err = Bridge.refresh()
+                    done(list, err, _("No se pudo leer la lista:"))
+                end)
+                return true
+            end,
+        },
+    }
+    for _i, source in ipairs(sources) do
+        if source.suwayomi then
+            items[#items + 1] = {
+                text = source.name,
+                mandatory_func = function() return Sites.enabled(source.id) and "✓" or _("apagada") end,
+                sub_item_table = sourceItems(plugin, source, on_change),
+            }
+        end
+    end
+    return items
+end
+
 -- "Fuentes": one box per kind (Novelas, Manga), then Rakuyomi (only if installed) and "Probar fuentes".
 local function kindItems(plugin, kind, on_change)
     local items = {}
     for _i, source in ipairs(sources) do
-        if source.kind == kind and not source.rakuyomi then
+        if source.kind == kind and not source.rakuyomi and not source.suwayomi then
             items[#items + 1] = {
                 text = source.name,
                 mandatory_func = function() return Sites.enabled(source.id) and "✓" or _("apagada") end,
@@ -201,7 +285,7 @@ end
 local function kindCount(kind)
     local on, all = 0, 0
     for _i, source in ipairs(sources) do
-        if source.kind == kind and not source.rakuyomi then
+        if source.kind == kind and not source.rakuyomi and not source.suwayomi then
             all = all + 1
             if Sites.enabled(source.id) then on = on + 1 end
         end
@@ -221,6 +305,8 @@ local function sourcesMenu(plugin, on_change)
         items[#items + 1] = { text = _("Rakuyomi"), sub_item_table = raku,
             mandatory_func = function() return Sites.bridge() and _("Sí") or _("No") end }
     end
+    items[#items + 1] = { text = _("Suwayomi"), sub_item_table = suwayomiItems(plugin, on_change),
+        mandatory_func = function() return Sites.suwayomi() and _("Sí") or _("No") end }
     return items
 end
 
