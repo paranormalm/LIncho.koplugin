@@ -12,6 +12,7 @@ local MODULES = {
     "sources/novelasmtl",
     "sources/nova", -- Cloudflare: needs cookies (lnr/data/http)
     "sources/weebcentral",
+    "sources/mangapill",
     "sources/zonatmo",
     "sources/leercapitulo",
     "sources/inmanga",
@@ -22,6 +23,7 @@ local MODULES = {
     "sources/mangadex", -- two sources (Spanish, English)
     "sources/manhwaweb",
     "sources/chikari", -- two sources (novels, manga)
+    "sources/ao3", -- two sources (Spanish, English); login in lnr/data/ao3
 }
 
 local sources, by_id = {}, {}
