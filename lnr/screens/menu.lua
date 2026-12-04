@@ -644,6 +644,9 @@ local function appItems(plugin)
         toggle(plugin, _("Cargar portadas"), "load_covers", Settings.loadsCovers,
             _("Apagado: las listas no descargan ni dibujan portadas (más rápido con Wi-Fi lento y menos destellos). La portada dentro del libro se mantiene."),
             function(on) Settings.covers_on = on end),
+        { text = _("Rehacer libros de novelas"), keep_menu_open = true,
+            help_text = _("Vuelve a generar el libro de cada novela con los capítulos ya guardados, para aplicar la limpieza de texto actual. No descarga nada y conserva la posición de lectura. Se salta el libro abierto."),
+            callback = function() require("lnr/actions/rebuild").ask(plugin) end },
         { text = _("Buscar actualizaciones"), callback = function()
             require("lnr/actions/update").check(plugin)
         end },
