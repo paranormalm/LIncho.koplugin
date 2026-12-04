@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.98.0
+- Nuevo: fuentes de un servidor Suwayomi en tu PC (Ajustes > Fuentes > Suwayomi): su biblioteca y todas sus fuentes de manga.
+- Nuevo: «Probar esta fuente» en el menú de cada fuente.
+
 ## 0.97.2
 - Manga: pasar al siguiente capítulo es unas 2 veces más rápido (en un Kindle PW4, de ~5 s a ~2.5 s). Si tienes Zen-pm, ya no frena la apertura de libros desde LectorIncho.
 

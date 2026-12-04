@@ -12,13 +12,18 @@ local STEPS = { list = _("la lista"), novel = _("la novela"), chapter = _("el ca
 
 -- One subprocess per site, so it can be cancelled between sites.
 -- on_done(report): report = { cancelled?, rows = { {name, kind, text} } }
-function SiteCheck.run(plugin, on_done)
+-- only: test just this source (from its own menu), even if it is turned off.
+function SiteCheck.run(plugin, on_done, only)
     Download.online(plugin, function()
         local report = { rows = {} }
         local card = Busy.show(_("Probando fuentes"), "", 0)
-        local list = {} -- sources turned off are skipped; Rakuyomi ones too (it has its own checks)
-        for _i, s in ipairs(require("lnr/data/sites").enabledList(sources)) do
-            if not s.rakuyomi then list[#list + 1] = s end
+        local list = {} -- sources turned off are skipped; Rakuyomi and Suwayomi ones too
+        if only then
+            list[1] = only
+        else
+            for _i, s in ipairs(require("lnr/data/sites").enabledList(sources)) do
+                if not s.rakuyomi and not s.suwayomi then list[#list + 1] = s end
+            end
         end
         for n, source in ipairs(list) do
             card:update(string.format("%d/%d · %s", n, #list, source.name), (n - 1) / #list)

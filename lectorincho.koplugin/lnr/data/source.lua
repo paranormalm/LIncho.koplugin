@@ -41,6 +41,7 @@ Contrato de una fuente. Cada módulo de sources/ devuelve una tabla así:
   fetchChapterFile(path, dest)  opcional, solo manga: escribe el .cbz del capítulo en dest
                  (true, o nil, "mensaje"); si está, se usa en lugar de parseChapter (Rakuyomi).
   rakuyomi       true en las fuentes del puente con Rakuyomi (sources/rakuyomi).
+  suwayomi       true en las fuentes de un servidor Suwayomi (sources/suwayomi).
 
   delay          número opcional: segundos de espera antes de cada capítulo (0.3);
                  en manga también el mínimo entre dos imágenes
@@ -173,6 +174,7 @@ function Source.wrap(impl)
         kind = kind,
         delay = type(impl.delay) == "number" and impl.delay or 0.3,
         rakuyomi = impl.rakuyomi == true or nil,
+        suwayomi = impl.suwayomi == true or nil,
         fetchChapterFile = kind == "manga" and type(impl.fetchChapterFile) == "function" and function(path, dest)
             local ok, err = call(impl.fetchChapterFile, path, dest)
             if not ok then return nil, err end

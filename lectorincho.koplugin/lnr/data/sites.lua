@@ -3,6 +3,7 @@
 -- Nothing here touches saved books: the library keeps only paths on the site, so a new
 -- address applies to old books too. Rakuyomi bridge: "rakuyomi_bridge" (bool, off by default) and
 -- "rakuyomi_sources" (last list read from Rakuyomi: { {id, rid, name}, ... }).
+-- Suwayomi: "suwayomi_url" (server address; empty = off) and "suwayomi_sources" ({ {id, sid, name, lang}, ... }).
 -- Sources call Sites.base in the subprocess: it is a fork, so it sees the parent's settings.
 local Sites = {}
 
@@ -98,6 +99,28 @@ end
 function Sites.setRakuyomiList(list)
     if not settings then return end
     settings:saveSetting("rakuyomi_sources", list)
+    settings:flush()
+end
+
+function Sites.suwayomi()
+    local url = settings and settings:readSetting("suwayomi_url")
+    return type(url) == "string" and url ~= "" and url or nil
+end
+
+function Sites.setSuwayomi(url)
+    if not settings then return end
+    settings:saveSetting("suwayomi_url", url or "")
+    settings:flush()
+end
+
+function Sites.suwayomiList()
+    local list = settings and settings:readSetting("suwayomi_sources")
+    return type(list) == "table" and list or {}
+end
+
+function Sites.setSuwayomiList(list)
+    if not settings then return end
+    settings:saveSetting("suwayomi_sources", list)
     settings:flush()
 end
 

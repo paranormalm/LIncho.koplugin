@@ -10,7 +10,7 @@ Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o má
 > **English:** a [KOReader](https://koreader.rocks/) plugin to search, download and read light novels and manga
 > offline on a Kindle (tested on a Paperwhite 10). Chapters become EPUB books with reading progress, a library,
 > "continue reading" and self-update. Mostly Spanish sites, plus MangaDex, Weeb Central and Chikari in English,
-> and any manga source you have in [Rakuyomi](https://github.com/hanatsumi/rakuyomi).
+> and any manga source you have in [Rakuyomi](https://github.com/hanatsumi/rakuyomi) or on a [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) server.
 > Install: copy `lectorincho.koplugin` from [Releases](https://github.com/paranormalm/LIncho.koplugin/releases)
 > into `koreader/plugins/` and restart KOReader. The menus are in Spanish. MIT license.
 > Not related to the LNReader Android app (some novel sources are adapted from its plugins).
@@ -126,6 +126,14 @@ Si también tienes instalado el plugin [Rakuyomi](https://github.com/hanatsumi/r
 
 LectorIncho no incluye código de Rakuyomi: solo le pide las cosas a Rakuyomi mientras está corriendo.
 
+### Servidor Suwayomi (opcional)
+
+Si tienes [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) en tu PC, LectorIncho puede usar **todas las fuentes de manga instaladas en Suwayomi** y tu **biblioteca de Suwayomi**. Los capítulos se guardan en tu biblioteca y se abren como cualquier otro manga.
+
+- En **Ajustes > Fuentes > Suwayomi > Servidor** escribe la dirección del PC en tu Wi-Fi, por ejemplo `192.168.1.10:4567` (en el Kindle no sirve `127.0.0.1`). Si Suwayomi pide usuario: `usuario:clave@192.168.1.10:4567`. Déjala vacía para apagarlo.
+- Aparecen "Suwayomi: Biblioteca" y una fuente "Suwayomi: …" por cada fuente de Suwayomi. Si instalas o quitas fuentes allí, usa **Actualizar lista de Suwayomi**.
+- La primera vez que bajas un capítulo tarda más: Suwayomi lo está pidiendo al sitio. El PC debe estar encendido.
+
 ## Instalar
 
 1. Descarga `lectorincho.koplugin.zip` desde [Releases](https://github.com/paranormalm/LIncho.koplugin/releases).
@@ -144,7 +152,7 @@ LectorIncho cambia de nombre las carpetas viejas solo, con tus novelas y su prog
 
 ## Problemas
 
-- **Un sitio no carga:** prueba **Ajustes > Fuentes > Probar fuentes**. Dice si es tu internet, el sitio caído o un cambio del sitio.
+- **Un sitio no carga:** prueba **Ajustes > Fuentes > Probar fuentes** (o **Probar esta fuente** dentro del menú de cada fuente). Dice si es tu internet, el sitio caído o un cambio del sitio.
 - **Descargas lentas o libros grandes:** apaga **Ajustes > Novelas > Imágenes en capítulos** (las novelas se bajan sin imágenes).
 - **Publicidad del sitio en los capítulos** («Léelo en…», Discord, Patreon): activa **Ajustes > Novelas > Limpiar texto del sitio**; en **Frases a quitar…** puedes añadir las tuyas (una por línea).
 - **Va lento:** activa **Ajustes > App > Registro de tiempos** y comparte el archivo `lectorincho-timing.log` al reportarlo.
