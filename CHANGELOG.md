@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.99.2
+- Arreglado: «Limpiar texto del sitio» ahora quita también las notas largas del traductor (frases que acaban en «:» o «...», como «NOVA:»).
+
 ## 0.99.1
 - Nuevo: MangaPark (mangapark.cc), manga en inglés.
 
