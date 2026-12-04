@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.99.3
+- Con nuevos se pone a 0 al cambiar los grupos de traducción.
+- Manga: la descarga se detiene si queda poco espacio libre.
+
 ## 0.99.2
 - Arreglado: «Limpiar texto del sitio» ahora quita también las notas largas del traductor (frases que acaban en «:» o «...», como «NOVA:»).
 

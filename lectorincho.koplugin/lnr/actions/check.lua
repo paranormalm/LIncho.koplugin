@@ -57,6 +57,16 @@ function Check.setFinished(plugin, meta, value)
     plugin.settings:flush()
 end
 
+-- Drops one title's saved count (its group filter changed: the old number may be wrong).
+-- It shows 0 until the next check.
+function Check.forget(plugin, meta)
+    local saved = plugin.settings:readSetting("new_chapters")
+    if type(saved) ~= "table" or saved[Library.key(meta)] == nil then return end
+    saved[Library.key(meta)] = nil
+    plugin.settings:saveSetting("new_chapters", saved)
+    plugin.settings:flush()
+end
+
 -- Stores the counts of the novels that were checked; others keep their old count.
 function Check.remember(plugin, results)
     local saved = plugin.settings:readSetting("new_chapters") or {}
