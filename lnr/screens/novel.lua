@@ -364,6 +364,7 @@ function Novel.askGroups(plugin, ctx, draft)
                     return UI.notify(plugin, _("No se pudo guardar"))
                 end
             end
+            require("lnr/actions/check").forget(plugin, ctx.meta) -- "Con nuevos" counted with the old filter
             plugin:libraryChanged(ctx)
         end },
     }

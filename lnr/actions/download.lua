@@ -250,6 +250,14 @@ function Download.run(plugin, ctx, indices, on_done)
         local problem, added = nil, 0
         local remaining = {} -- lo que falta de la tanda si un capítulo falla (para "Reintentar")
         local t_all = time.now() -- timing log only
+        -- manga: stop before a chapter when free space is below the minimum (or below 50 MB when
+        -- the batch already started under it, after "Descargar igual"); a stop leaves no gaps
+        local floor
+        if manga then
+            local Storage = require("lnr/data/storage")
+            local min, free = Settings.minFree(plugin) * 1024 * 1024, Storage.free(Settings.libraryDir(plugin))
+            if free then floor = (min > 0 and free >= min) and min or 50 * 1024 * 1024 end
+        end
 
         for n, i in ipairs(indices) do
             local chapter = meta.chapters[i]
@@ -262,6 +270,15 @@ function Download.run(plugin, ctx, indices, on_done)
                 Download.stillHere() -- keeps the Kindle awake during long batches
                 local t_ch = time.now() -- timing log only
                 local cover_url = need_cover and meta.cover_url or nil
+                if manga and floor then
+                    local free = require("lnr/data/storage").free(Settings.libraryDir(plugin))
+                    if free and free < floor then
+                        problem = _("Poco espacio en el Kindle: descarga detenida.") .. "\n"
+                            .. _("Puedes liberar espacio en Configuración › Almacenamiento.")
+                        for k = n, #indices do remaining[#remaining + 1] = indices[k] end
+                        break
+                    end
+                end
                 if manga then
                     -- the folder comes first: the subprocess writes the .cbz straight into it
                     if not entry then
