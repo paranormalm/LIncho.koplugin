@@ -13,6 +13,7 @@ local MODULES = {
     "sources/nova", -- Cloudflare: needs cookies (lnr/data/http)
     "sources/weebcentral",
     "sources/mangapill",
+    "sources/mangapark", -- mangapark.cc (copy site)
     "sources/zonatmo",
     "sources/leercapitulo",
     "sources/inmanga",
