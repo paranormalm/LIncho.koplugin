@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.99.1
+- Nuevo: MangaPark (mangapark.cc), manga en inglés.
+
 ## 0.99.0
 - Nuevo: AO3 (Archive of Our Own), obras en español e inglés, con cuenta opcional (Ajustes > Fuentes > Novelas > AO3 > Cuenta) para leer obras solo para usuarios.
 
