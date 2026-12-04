@@ -83,25 +83,31 @@ local JUNK_MAX = 150 -- solo líneas cortas: un párrafo de la historia nunca se
 
 -- phrases = lista del ajuste -> function(line) que dice si la línea es basura del sitio: una línea
 -- corta que EMPIEZA por una de las frases (sin importar mayúsculas ni tildes, ni signos delante),
--- o que es solo una dirección web.
+-- o que es solo una dirección web. Una frase que acaba en ":" o en "..."/"…" ("NOVA:", "Nota del
+-- traductor...") quita el párrafo entero aunque sea largo (notas del traductor).
 function Text.junkFilter(phrases)
     local list = {}
     for _, p in ipairs(phrases or {}) do
         p = foldText(Text.str(p)):match("^%s*(.-)%s*$")
-        if p ~= "" then list[#list + 1] = p end
+        local long = false
+        local cut = p:gsub("%.%.%.$", ""):gsub("\226\128\166$", "")
+        if cut ~= p then p, long = cut:match("^(.-)%s*$"), true
+        elseif p:sub(-1) == ":" then long = true end
+        if p ~= "" then list[#list + 1] = { text = p, long = long } end
     end
     return function(line)
         local plain = line:gsub("[\1-\8]", ""):match("^%s*(.-)%s*$")
-        if #plain == 0 or #plain > JUNK_MAX then return false end
+        if #plain == 0 then return false end
+        local short = #plain <= JUNK_MAX
         local f = foldText(plain)
         local bare = f:gsub("^https?://", "")
-        if not bare:find("[%s\128-\255]") and not bare:find("..", 1, true)
+        if short and not bare:find("[%s\128-\255]") and not bare:find("..", 1, true)
             and bare:match("^%w[%w%-%.]*%.%a%a+") then
             return true -- "novelasligeras.net", "www.sitio.com/novela"
         end
         f = f:gsub("^[^%w]+", "") -- "¡Únete…", "— Léelo…", "* Patreon…"
         for _, p in ipairs(list) do
-            if f:sub(1, #p) == p then return true end
+            if (short or p.long) and f:sub(1, #p.text) == p.text then return true end
         end
         return false
     end

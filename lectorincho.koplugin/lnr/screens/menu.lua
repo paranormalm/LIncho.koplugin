@@ -452,7 +452,7 @@ local function phrasesItem(plugin)
         text = _("Frases a quitar…"),
         keep_menu_open = true,
         mandatory_func = function() return tostring(#Settings.cleanPhrases(plugin)) end,
-        help_text = _("Una frase por línea. Se quita cada línea corta del capítulo que empiece por una de ellas (da igual mayúsculas y tildes). Las líneas que son solo una dirección web también se quitan."),
+        help_text = _("Una frase por línea. Se quita cada línea corta del capítulo que empiece por una de ellas (da igual mayúsculas y tildes). Si la frase acaba en «:» o en «...» (por ejemplo «NOVA:»), se quita el párrafo entero aunque sea largo, como las notas del traductor. Las líneas que son solo una dirección web también se quitan."),
         callback = function(after)
             local dialog
             local function done(list)

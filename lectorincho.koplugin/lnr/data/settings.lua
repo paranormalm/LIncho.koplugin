@@ -95,13 +95,14 @@ function Settings.novelPictures(plugin)
 end
 
 -- "Limpiar texto del sitio" (novelas, apagado por defecto): al armar el libro se saltan las
--- líneas cortas que empiezan por una de estas frases (lista editable, clean_phrases).
+-- líneas cortas que empiezan por una de estas frases (lista editable, clean_phrases). Las que acaban
+-- en ":" o "..." quitan el párrafo aunque sea largo (Text.junkFilter).
 Settings.CLEAN_PHRASES = {
     "Léelo en", "Lee este capítulo en", "Lee esta novela en", "Lee la novela en", "Lee más capítulos en",
     "Lee los capítulos en", "Para leer más capítulos", "Si te gusta esta novela", "Únete a nuestro Discord",
     "Únete al Discord", "Únete a nuestro servidor", "Discord:", "Síguenos en", "Apóyanos en", "Apóyame en",
     "Patreon:", "Ko-fi:", "Traducido por", "Traducción:", "Visita nuestra web", "Visítanos en",
-    "Esta traducción pertenece a",
+    "Esta traducción pertenece a", "NOVA:", "N/T:", "Nota del traductor:", "Nota del editor:",
 }
 
 function Settings.cleansText(plugin)
