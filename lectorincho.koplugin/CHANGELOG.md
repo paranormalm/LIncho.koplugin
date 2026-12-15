@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.101.0
+- v0.100.1
+
+## 0.100.1
+- Arreglado: KOReader se cerraba al abrir cualquier libro (faltaba importar Settings en screens/common.lua; 0.100.0)
+
 ## 0.100.0
 - open_in_info_shortcut: historial opcional a pantalla de info
 
