@@ -169,8 +169,9 @@ end
 -- after (optional): called once the box is answered (true = deleted), e.g. to show a list again.
 function Delete.confirmChapters(plugin, ctx, chapters, label, after)
     local found = {}
+    local has = Library.downloaded(ctx.entry) -- one folder read, not one file check per chapter
     for _i, ch in ipairs(chapters) do
-        if Library.hasChapter(ctx.entry, ch) then found[#found + 1] = ch end
+        if has(ch) then found[#found + 1] = ch end
     end
     if isOpenIn(plugin, ctx.entry, found) then
         return UI.notify(plugin, _("Cierra el libro antes de eliminar capítulos"))

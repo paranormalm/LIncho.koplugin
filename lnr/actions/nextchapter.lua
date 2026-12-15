@@ -192,7 +192,7 @@ function NextChapter.manga(plugin, entry, current, source, turned, back)
         return UI.notify(plugin, _("Este es el último capítulo conocido.\nBusca capítulos nuevos en Capítulos."))
     end
     -- previous chapter: page 1 from the gesture, last page when turning back from page 1
-    landing = back and { key = Library.chapterKey(target), at = turned and "last" or "first" } or nil
+    landing = back and { key = Library.chapterKey(target), at = turned and "last" or "first", when = os.time() } or nil
     -- the chapter we leave was finished by turning the page, not closed by the user
     local file = plugin.ui and plugin.ui.document and plugin.ui.document.file
     local function quiet()
@@ -214,6 +214,7 @@ function NextChapter.land(plugin, chapter)
     local want = landing
     landing = nil
     if not (want and chapter and Library.chapterKey(chapter) == want.key) then return end
+    if os.time() - (want.when or 0) > 900 then return end -- stale (download cancelled or failed): open at the saved spot
     local reader = plugin.ui
     UIManager:nextTick(function()
         local doc = reader.document

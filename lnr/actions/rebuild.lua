@@ -20,15 +20,19 @@ local Rebuild = {}
 -- Returns list, open (the book open now: skipped), risky (position could move: skipped).
 function Rebuild.candidates(plugin)
     local list, open, risky = {}, 0, 0
-    for _i, entry in ipairs(Library.list(Settings.libraryDir(plugin))) do
-        local book = not Library.isManga(entry.meta) and Library.bookPath(entry)
-        if book and Library.exists(book) then
-            if plugin:isOpen(book) then
-                open = open + 1
-            elseif Progress.risk(plugin, entry, Progress.plannedKeys(entry, nil, nil, Download.splits(plugin))) then
-                risky = risky + 1
-            else
-                list[#list + 1] = entry
+    -- light entries first (no full copies of every novel in memory); full load only for candidates
+    for _i, light in ipairs(Library.shelf(Settings.libraryDir(plugin))) do
+        if not light.broken and not Library.isManga(light.meta) and light.meta.book then
+            local entry = Library.load(light.dir, true)
+            local book = entry and Library.bookPath(entry)
+            if book and Library.exists(book) then
+                if plugin:isOpen(book) then
+                    open = open + 1
+                elseif Progress.risk(plugin, entry, Progress.plannedKeys(entry, nil, nil, Download.splits(plugin))) then
+                    risky = risky + 1
+                else
+                    list[#list + 1] = entry
+                end
             end
         end
     end

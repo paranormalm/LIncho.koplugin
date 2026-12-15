@@ -118,4 +118,10 @@ function Settings.hidesHistory(plugin)
     return plugin.settings:readSetting("hide_history") == true
 end
 
+-- Opción A: al tocar un libro en el historial KOReader, abrir pantalla de Info en lugar del lector.
+-- Desactivado por defecto.
+function Settings.openInInfoShortcut(plugin)
+    return plugin.settings:readSetting("open_in_info_shortcut") == true
+end
+
 return Settings

@@ -463,8 +463,9 @@ function Library.apply(entry, meta, novel)
     end
     -- capítulos que ya no están en la fuente pero sí en el Kindle: se conservan en su sitio
     local previous
+    local has = entry and Library.downloaded(entry) -- one folder read, not one check per missing chapter
     for _, ch in ipairs(old) do
-        if not present[key(ch)] and entry and Library.hasChapter(entry, ch) then
+        if not present[key(ch)] and has and has(ch) then
             local at = 1
             for i, r in ipairs(result) do
                 if key(r) == previous then at = i + 1 end
