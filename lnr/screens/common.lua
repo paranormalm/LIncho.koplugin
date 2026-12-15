@@ -7,6 +7,7 @@ local _ = require("gettext")
 
 local Health = require("lnr/data/health")
 local Library = require("lnr/data/library")
+local Settings = require("lnr/data/settings")
 
 local UI = {}
 
