@@ -26,14 +26,29 @@ local LeerCapitulo = {
     image_headers = headers,
 }
 
--- One site page every PAGE_DELAY seconds inside a subprocess.
+-- Transient failures (network cut, site busy or throttling): worth waiting and retrying
+-- instead of failing the chapter at once. Other errors (404, blocked) fail fast.
+local function transient(err)
+    err = tostring(err or "")
+    return err:find("Error de red", 1, true) ~= nil or err:match("HTTP 5%d%d") ~= nil
+        or err:match("HTTP 408") ~= nil or err:match("HTTP 429") ~= nil
+end
+
+-- One site page every PAGE_DELAY seconds inside a subprocess; transient failures retry
+-- with a longer wait (3 s, then 6 s), at most 3 tries per page.
 local last = 0
 local function get(path)
     local socket = require("socket")
-    local now = socket.gettime and socket.gettime() or os.time()
-    if now - last < PAGE_DELAY then socket.sleep(PAGE_DELAY - (now - last)) end
-    last = socket.gettime and socket.gettime() or os.time()
-    return Http.getBinary(site() .. path, MAX_HTML, headers())
+    local data, err
+    for attempt = 1, 3 do
+        local now = socket.gettime and socket.gettime() or os.time()
+        if now - last < PAGE_DELAY then socket.sleep(PAGE_DELAY - (now - last)) end
+        last = socket.gettime and socket.gettime() or os.time()
+        data, err = Http.getBinary(site() .. path, MAX_HTML, headers())
+        if data or not transient(err) or attempt == 3 then return data, err end
+        socket.sleep(attempt * 3)
+    end
+    return data, err
 end
 
 local function clean(s)

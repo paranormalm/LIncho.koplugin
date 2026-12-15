@@ -6,7 +6,6 @@ local _ = require("gettext")
 
 local Chapters = require("lnr/screens/chapters")
 local Details = require("lnr/screens/details")
-local Dates = require("lnr/data/dates")
 local Download = require("lnr/actions/download")
 local Groups = require("lnr/data/groups")
 local Library = require("lnr/data/library")
@@ -390,7 +389,7 @@ local function chapterData(ctx)
             name = ch.name,
             read = ch.read and true or false,
             opened = ch.opened ~= nil,
-            date = Dates.show(ch.date),
+            date = ch.date, -- raw time: the chapter screen formats it only for rows it draws
             downloaded = has and has(ch) or false,
             volume = ch.volume,
         }
@@ -406,8 +405,8 @@ local function chapterActions(plugin, ctx)
     -- la pantalla numera las filas visibles; aquí se pasa a la posición en meta.chapters
     local function at(pos) return Groups.visible(ctx.meta)[pos] end
     return {
-        open = function(pos) if at(pos) then plugin:download(ctx, { at(pos) }) end end,
-        hold = function(pos) if at(pos) then Novel.chapterMenu(plugin, ctx, at(pos)) end end,
+        open = function(pos) local i = at(pos) if i then plugin:download(ctx, { i }) end end,
+        hold = function(pos) local i = at(pos) if i then Novel.chapterMenu(plugin, ctx, i) end end,
         volume = function(first, last, name) Novel.volumeMenu(plugin, ctx, first, last, name) end,
         groups = function() Novel.askGroups(plugin, ctx) end,
         update = function() plugin:update(ctx) end,

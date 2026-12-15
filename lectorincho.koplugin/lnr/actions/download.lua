@@ -249,6 +249,7 @@ function Download.run(plugin, ctx, indices, on_done)
         local need_cover = not ctx.cover_file and not (entry and Library.exists(Library.coverPath(entry)))
         local problem, added = nil, 0
         local remaining = {} -- lo que falta de la tanda si un capítulo falla (para "Reintentar")
+        local pos = Groups.positions(Groups.visible(meta)) -- numbers the user sees (group filter)
         local t_all = time.now() -- timing log only
         -- manga: stop before a chapter when free space is below the minimum (or below 50 MB when
         -- the batch already started under it, after "Descargar igual"); a stop leaves no gaps
@@ -360,12 +361,12 @@ function Download.run(plugin, ctx, indices, on_done)
                         break
                     end
                     if not result then
-                        problem = _("Falló el capítulo ") .. i .. ".\n" .. Health.explain(source.name, err, true)
+                        problem = _("Falló el capítulo ") .. (pos[i] or i) .. ".\n" .. Health.explain(source.name, err, true)
                         for k = n, #indices do remaining[#remaining + 1] = indices[k] end
                         break
                     end
                     if not saved then
-                        problem = _("Falló el capítulo ") .. i .. ": " .. tostring(serr)
+                        problem = _("Falló el capítulo ") .. (pos[i] or i) .. ": " .. tostring(serr)
                         for k = n, #indices do remaining[#remaining + 1] = indices[k] end
                         break
                     end
@@ -401,7 +402,7 @@ function Download.run(plugin, ctx, indices, on_done)
                         break
                     end
                     if not result then
-                        problem = _("Falló el capítulo ") .. i .. ".\n" .. Health.explain(source.name, err, true)
+                        problem = _("Falló el capítulo ") .. (pos[i] or i) .. ".\n" .. Health.explain(source.name, err, true)
                         for k = n, #indices do remaining[#remaining + 1] = indices[k] end
                         break
                     end
@@ -420,7 +421,7 @@ function Download.run(plugin, ctx, indices, on_done)
                     end
                     local ran, saved, serr = pcall(Library.saveChapter, entry, chapter, result.content)
                     if not ran or not saved then
-                        problem = _("Falló el capítulo ") .. i .. ": " .. tostring(ran and serr or saved)
+                        problem = _("Falló el capítulo ") .. (pos[i] or i) .. ": " .. tostring(ran and serr or saved)
                         for k = n, #indices do remaining[#remaining + 1] = indices[k] end
                         break
                     end

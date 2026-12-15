@@ -41,12 +41,14 @@ local function replacePrefix(s, old, new)
     return s
 end
 
+local data_dir_root, data_dir_new -- cached once the new folder is known to exist (it never goes away)
 -- Folder for our data (library default, cookies): the new one, unless only the old one exists yet.
 function Migrate.dataDir()
     local root = DataStorage:getFullDataDir()
+    if data_dir_new and data_dir_root == root then return data_dir_new end
     local new, old = root .. "/" .. Migrate.NEW, root .. "/" .. Migrate.OLD
-    if not isDir(new) and isDir(old) then return old end
-    return new
+    if isDir(new) then data_dir_root, data_dir_new = root, new return new end
+    return isDir(old) and old or new
 end
 
 -- Before the settings file is opened (any screen).

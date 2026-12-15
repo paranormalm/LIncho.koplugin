@@ -238,19 +238,21 @@ end
 function Storage.need(entry, meta, indices)
     if not Library.isManga(meta) then return 0 end
     local sum, count = 0, 0
+    local has = entry and Library.downloaded(entry) -- one folder read for both loops below
     if entry then
         for _i, ch in ipairs(meta.chapters) do
-            local file = Library.chapterFile(entry, ch)
-            local size = fileSize(file)
-            if size then sum, count = sum + size, count + 1 end
-            if count >= 30 then break end
+            if has(ch) then
+                local size = fileSize(Library.chapterFile(entry, ch))
+                if size then sum, count = sum + size, count + 1 end
+                if count >= 30 then break end
+            end
         end
     end
     local each = count > 0 and sum / count or Storage.GUESS
     local missing = 0
     for _i, i in ipairs(indices) do
         local ch = meta.chapters[i]
-        if ch and not (entry and Library.hasChapter(entry, ch)) then missing = missing + 1 end
+        if ch and not (has and has(ch)) then missing = missing + 1 end
     end
     return missing * each
 end

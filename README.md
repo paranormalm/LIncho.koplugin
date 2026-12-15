@@ -100,7 +100,7 @@ Pensado para un Kindle Paperwhite (10.ª generación) con KOReader 2026.07 o má
 
 **Novelas:** SkyNovels, Novelas Topcur, MiraiK Novels, Anslid, Novel Translations, Novelas MTL, NOVA, Chikari (en inglés), AO3 (español e inglés; cuenta opcional en Ajustes > Fuentes > Novelas > AO3 > Cuenta).
 
-**Manga:** MangaDex (español e inglés), ManhwaWeb, Chikari (inglés), Weeb Central, ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
+**Manga:** MangaDex (español e inglés), ManhwaWeb, Chikari (inglés), Weeb Central, Mangapill, MangaPark (inglés), ZonaTMO, ZonaTMO (.org), LectorTMO, LeerCapitulo, InManga y varios sitios Madara / MangaThemesia (Ajustes > Fuentes muestra la lista completa).
 
 Cada sitio se puede apagar o sacar de la búsqueda en **Ajustes > Fuentes**.
 

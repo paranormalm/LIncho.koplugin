@@ -512,6 +512,8 @@ local function readingItems(plugin)
                 if open and Library.owner(Settings.libraryDir(plugin), open) then History.ensureTop(open) end
                 History.sweep(Settings.libraryDir(plugin), open)
             end),
+        toggle(plugin, _("Abrir pantalla de info al tocar el historial"), "open_in_info_shortcut", Settings.openInInfoShortcut,
+            _("Al tocar un libro en el historial KOReader, abre la pantalla de información del título en lugar de leerlo. Desactivado por defecto.")),
     }
 end
 

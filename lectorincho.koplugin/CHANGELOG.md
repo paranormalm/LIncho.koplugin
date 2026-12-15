@@ -1,7 +1,10 @@
 # Changelog
 
+## 0.100.0
+- open_in_info_shortcut: historial opcional a pantalla de info
+
 ## 0.99.5
-- Solo prueva
+- Solo prueba
 
 ## 0.99.4
 - Nuevo: Ajustes > App > «Rehacer libros de novelas» vuelve a generar los libros con los capítulos ya guardados, para aplicar la limpieza de texto actual. No descarga nada y conserva la posición de lectura.

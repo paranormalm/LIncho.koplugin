@@ -20,6 +20,7 @@ local Draw = require("lnr/screens/draw")
 local Icons = require("lnr/screens/icons")
 local Tappable = require("lnr/screens/tappable")
 local UI = require("lnr/screens/common")
+local Dates = require("lnr/data/dates")
 
 local Screen = Device.screen
 local SANS, BOLD, SERIF, SERIF_BOLD = Draw.SANS, Draw.BOLD, Draw.SERIF, "NotoSerif-Bold.ttf"
@@ -198,7 +199,8 @@ function Chapters:row(u, inner, height, index, row, indent)
     local words_width = width - side - u(10) - circle_side - u(8)
     -- state and downloaded already show in the number box and the circle: line 2 is the upload date
     local lines = { align = "left", text(u, row.name, BOLD, 11, { max_width = words_width }) }
-    if row.date then lines[2] = text(u, row.date, SERIF, 8.5, { max_width = words_width }) end
+    local date = Dates.show(row.date) -- row.date is the raw upload time
+    if date then lines[2] = text(u, date, SERIF, 8.5, { max_width = words_width }) end
     local words = VerticalGroup:new(lines)
     local circle = box(circle_side, circle_side,
         Icons.new(row.downloaded and "check" or "download", math.floor(circle_side * 0.55)),
