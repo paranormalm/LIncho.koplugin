@@ -57,6 +57,7 @@ function LNReader:init()
     require("lnr/actions/nextchapter").hookEnd(self) -- manga: last page -> next chapter
     require("lnr/actions/nextchapter").hookStart(self) -- manga: back on page 1 -> previous chapter
     pcall(Timing.install, self) -- timing log (off by default)
+    pcall(require("lnr/screens/histtap").install, self) -- History tap -> Info (setting, off by default)
     local current = self.ui.document and self.ui.document.file
     UIManager:nextTick(function()
         self:housekeeping(current)

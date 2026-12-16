@@ -127,18 +127,6 @@ function UI.open(plugin, path, opts)
     if phase then pcall(phase, "screens") end
     -- from the reader this closes the open book first (KOReader's switchDocument), all before it returns
     local doc = plugin.ui and plugin.ui.document
-    -- Opción A: si el usuario toca un libro en el historial KOReader y tiene activado el atajo,
-    -- abrir la pantalla de info en lugar de leer el libro (solo para libros del plugin).
-    local libDir = Settings.libraryDir(plugin)
-    if Settings.openInInfoShortcut(plugin) and libDir then
-        local entry = Library.owner(libDir, path)
-        if entry and not entry.meta.kind then -- novela (manga tiene kind=="manga")
-            -- Abrir pantalla de info en lugar de lector
-            require("lnr/screens/novel").showDetails(plugin, { entry = entry, meta = entry.meta })
-            if phase then pcall(phase, "handoff") end
-            return
-        end
-    end
     withoutZenpmClose(plugin.ui, function()
         if opts and opts.quick and doc and doc.file ~= path and plugin.ui.switchDocument then
             quickSwitch(plugin.ui, path, opts.skip_page)
