@@ -42,7 +42,7 @@ local function writeAll(path, data)
     if not path then return false end
     local f = io.open(path, "wb")
     if not f then
-        os.execute('mkdir -p "' .. path:match("^(.*)/[^/]*$") .. '"')
+        pcall(require("util").makePath, path:match("^(.*)/[^/]*$"))
         f = io.open(path, "wb")
     end
     if not f then return false end

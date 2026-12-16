@@ -217,7 +217,11 @@ local function rakuyomiItems(plugin, on_change)
     local Bridge = require("lnr/data/rakuyomi")
     if not Bridge.installed() then return {} end
     local function refresh(prefix)
-        local list, err = Bridge.refresh()
+        -- Rakuyomi answers on the UI thread (up to its timeout): show a card so the Kindle doesn't look frozen.
+        local card = require("lnr/screens/busy").show(nil, _("Buscando fuentes de Rakuyomi…"), nil, false)
+        local ok, list, err = pcall(Bridge.refresh)
+        card:close()
+        if not ok then list, err = nil, list end
         sources.syncRakuyomi()
         if on_change then on_change() end
         if not list then return UI.notify(plugin, prefix .. "\n\n" .. tostring(err)) end
@@ -277,6 +281,14 @@ end
 -- them: manga already downloaded, progress and .sdr files stay.
 local function suwayomiItems(plugin, on_change)
     local Bridge = require("lnr/data/suwayomi")
+    -- Suwayomi answers over Wi-Fi on the UI thread (up to its timeout): show a card so the Kindle doesn't look frozen.
+    local function fetchList(address)
+        local card = require("lnr/screens/busy").show(nil, _("Buscando fuentes de Suwayomi…"), nil, false)
+        local ok, list, err = pcall(Bridge.refresh, address)
+        card:close()
+        if not ok then return nil, list end
+        return list, err
+    end
     local function done(list, err, prefix)
         sources.syncRakuyomi()
         if on_change then on_change() end
@@ -309,7 +321,7 @@ local function suwayomiItems(plugin, on_change)
                     local b = Bridge.normalize(text)
                     if not b then return UI.notify(plugin, _("Esa dirección no es válida")) end
                     require("lnr/actions/download").online(plugin, function()
-                        local list, err = Bridge.refresh(b)
+                        local list, err = fetchList(b)
                         done(list, err, _("Suwayomi no respondió (no se guardó la dirección):"))
                     end)
                 end)
@@ -322,7 +334,7 @@ local function suwayomiItems(plugin, on_change)
             callback = function()
                 if not Sites.suwayomi() then return end
                 require("lnr/actions/download").online(plugin, function()
-                    local list, err = Bridge.refresh()
+                    local list, err = fetchList()
                     done(list, err, _("No se pudo leer la lista:"))
                 end)
                 return true
@@ -512,8 +524,8 @@ local function readingItems(plugin)
                 if open and Library.owner(Settings.libraryDir(plugin), open) then History.ensureTop(open) end
                 History.sweep(Settings.libraryDir(plugin), open)
             end),
-        toggle(plugin, _("Abrir pantalla de info al tocar el historial"), "open_in_info_shortcut", Settings.openInInfoShortcut,
-            _("Al tocar un libro en el historial KOReader, abre la pantalla de información del título en lugar de leerlo. Desactivado por defecto.")),
+        toggle(plugin, _("Tocar novela en historial abre Info"), "open_in_info_shortcut", Settings.openInInfoShortcut,
+            _("Al tocar una novela de LectorIncho en el historial de KOReader se abre su pantalla de Info en vez del libro. Manga y otros libros se abren normal.")),
     }
 end
 

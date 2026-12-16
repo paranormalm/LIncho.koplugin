@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.101.0
-- v0.100.1
+## 0.101.1
+- Historial: tocar una novela abre su Info (opción en Ajustes > Lectura)
+- Aviso de espera al actualizar fuentes de Rakuyomi y Suwayomi
 
-## 0.100.1
+## 0.101.0
 - Arreglado: KOReader se cerraba al abrir cualquier libro (faltaba importar Settings en screens/common.lua; 0.100.0)
 
 ## 0.100.0

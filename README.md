@@ -5,7 +5,7 @@ Chapters become EPUB books, with reading progress, a library and "continue readi
 
 - Menus are in Spanish, and most sources are Spanish sites.
 - English sources: MangaDex, Weeb Central and Chikari, plus any manga source you have in Rakuyomi.
-- Tested on Kindle Paperwhite 10 and 11 with KOReader 2026.07 or newer.
+- Tested on Kindle Paperwhite 10 with KOReader 2026.07 or newer.
 
 Install: download `lectorincho.koplugin.zip` from [Releases](https://github.com/paranormalm/LIncho.koplugin/releases),
 copy the `lectorincho.koplugin` folder to `koreader/plugins/` and restart KOReader.
